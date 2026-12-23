@@ -1,0 +1,10 @@
+{
+  "name": "cdrone",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node tests/server.js",
+    "test": "node --test tests/packet.test.js tests/link.test.js",
+    "test:browser": "node tests/run-browser.js"
+  }
+}

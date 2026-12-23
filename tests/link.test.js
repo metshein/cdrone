@@ -1,0 +1,67 @@
+// Controller link tests against the simulated controller.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { ControllerLink } from "../js/link.js";
+import { SimulatedPort } from "../js/simulator.js";
+import { packets, Flight } from "../js/packet.js";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function connect() {
+  const port = new SimulatedPort();
+  const link = new ControllerLink(port);
+  await link.open();
+  await sleep(10);
+  return { port, link };
+}
+
+test("open sets link mode and reads the battery", async () => {
+  const { port, link } = await connect();
+  assert.deepEqual(port.commands, [[0x0a, 0x80]]);
+  assert.equal(link.state.battery, 87);
+  await link.close();
+  assert.equal(link.connected, false);
+});
+
+test("land repeats until the drone reports landing", async () => {
+  const { port, link } = await connect();
+  port.flight = Flight.Flight;
+  assert.equal(await link.land(), true);
+  assert.equal(port.flight, Flight.Landing);
+  await link.close();
+});
+
+test("land is not fooled by a drone that has not left the ground yet", async () => {
+  const { port, link } = await connect();
+  const landing = link.land();
+  await sleep(300);
+  port.flight = Flight.TakeOff; // the earlier takeoff command takes effect late
+  assert.equal(await landing, true);
+  assert.equal(port.flight, Flight.Landing);
+  await link.close();
+});
+
+test("stop cancels a landing in progress", async () => {
+  const { port, link } = await connect();
+  port.flight = Flight.Flight;
+  port.battery = 0;
+  const landing = link.land();
+  await link.stop();
+  await landing;
+  await sleep(300);
+  assert.equal(port.flight, Flight.Ready);
+  assert.deepEqual(port.commands.at(-1), [0x01, 0]);
+  await link.close();
+});
+
+test("unplugging the cable reports a lost connection and later writes do nothing", async () => {
+  const { port, link } = await connect();
+  let lost = 0;
+  link.addEventListener("lost", () => lost++);
+  port.unplug();
+  await sleep(10);
+  assert.equal(lost, 1);
+  assert.equal(link.connected, false);
+  await link.write(packets.land());
+  assert.equal(await link.land(200), false);
+});

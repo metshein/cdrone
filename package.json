@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "start": "node tests/server.js",
-    "test": "node --test tests/packet.test.js tests/link.test.js tests/files.test.js tests/docs.test.js",
+    "test": "node --test tests/packet.test.js tests/link.test.js tests/flight-model.test.js tests/files.test.js tests/docs.test.js",
     "test:browser": "node tests/run-browser.js"
   }
 }

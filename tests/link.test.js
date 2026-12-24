@@ -7,6 +7,8 @@ import { packets, Flight } from "../js/packet.js";
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+const hover = (model) => Object.assign(model, { flight: Flight.Flight, z: 0.8 });
+
 async function connect() {
   const port = new SimulatedPort();
   const link = new ControllerLink(port);
@@ -25,7 +27,7 @@ test("open sets link mode and reads the battery", async () => {
 
 test("land repeats until the drone reports landing", async () => {
   const { port, link } = await connect();
-  port.flight = Flight.Flight;
+  hover(port.model);
   assert.equal(await link.land(), true);
   assert.equal(port.flight, Flight.Landing);
   await link.close();
@@ -35,7 +37,7 @@ test("land is not fooled by a drone that has not left the ground yet", async () 
   const { port, link } = await connect();
   const landing = link.land();
   await sleep(300);
-  port.flight = Flight.TakeOff; // the earlier takeoff command takes effect late
+  hover(port.model); // the earlier takeoff command takes effect late
   assert.equal(await landing, true);
   assert.equal(port.flight, Flight.Landing);
   await link.close();
@@ -43,7 +45,7 @@ test("land is not fooled by a drone that has not left the ground yet", async () 
 
 test("stop cancels a landing in progress", async () => {
   const { port, link } = await connect();
-  port.flight = Flight.Flight;
+  hover(port.model);
   port.battery = 0;
   const landing = link.land();
   await link.stop();

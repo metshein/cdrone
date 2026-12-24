@@ -13,8 +13,8 @@ const BROWSERS = {
   firefox: { exe: process.env.FIREFOX_PATH ?? "C:/Program Files/Mozilla Firefox/firefox.exe",
     args: (dir, url) => ["--headless", "--no-remote", "--profile", dir, url] },
 };
-const PARTS = 4; // the tests are divided between browsers that run at the same time
-const TIMEOUT = 75000;
+const PARTS = 5; // the tests are divided between browsers that run at the same time
+const TIMEOUT = 90000;
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(BROWSERS);
 const reports = {}; // browser and part -> function that receives its messages
 const server = await startServer(0, (message) => reports[message.browser]?.(message));

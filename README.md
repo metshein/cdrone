@@ -17,7 +17,9 @@ to the user's computer by USB. The page consists of static files only.
 
     npm start
 
-Open http://localhost:8080/ or, without a drone, http://localhost:8080/?sim
+Open http://localhost:8080/. The button "Proovi simulaatoris" runs the program with a simulated drone, also when
+no controller is connected or the browser has no Web Serial. With http://localhost:8080/?sim the whole page is a
+simulator; the automated tests use it.
 
 ## Tests
 
@@ -35,6 +37,8 @@ The server must send `.js` files as `text/javascript`.
 - `js/runner.js` runs Python in a Web Worker inside a sandboxed iframe. Land and Stop remove
   the worker, so they work during an infinite loop. The sandbox keeps user code away from the
   website's cookies and logged-in sessions.
+- `js/app.js` connects a program to one drone at a time, the real or the simulated one. Land and Stop always
+  reach the real drone too. A simulation does not start while the real drone is in the air.
 - `py/shim.py` replaces the library's serial port, receive thread and sleep in memory.
 - `js/files.js` keeps the programs in the browser (localStorage), `js/file-bar.js` is the file panel.
 - `js/docs.js` is the beginner guide and `js/reference.js` the complete command reference, both in
@@ -44,7 +48,7 @@ The server must send `.js` files as `text/javascript`.
   when a block program is opened. Block programs are JSON files ending in `.plokid`.
 - `js/simulator.js` is the simulated controller. It turns packets into calls of `js/flight-model.js`,
   which calculates the movement and the sensor values and knows nothing about drawing.
-- `js/flight-view.js` draws the simulated flight in the "Lend" tab, only with `?sim`. `js/drone-model.js` is
+- `js/flight-view.js` draws the simulated flight in the "Lend" tab, only in the simulator. `js/drone-model.js` is
   our own drone model, separate so that other pages can use it. [Three.js](https://github.com/mrdoob/three.js)
   0.185.1 (MIT) is downloaded from jsDelivr when the tab is first opened. Its addresses and checksums are in the
   import map of `index.html`; change all of them together. 0.185 is the last version with minified files.

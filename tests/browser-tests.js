@@ -2,6 +2,7 @@
 import { DOCS } from "../js/docs.js";
 import { FULL } from "../js/docs-panel.js";
 import { OMITTED } from "../js/reference.js";
+import { SimulatedPort } from "../js/simulator.js";
 
 const frame = document.getElementById("page");
 const tests = [];
@@ -164,7 +165,7 @@ print("CHECKED", len(calls), "BAD", bad)`);
   assert(output().includes(`CHECKED ${calls.length + alsoNamed.length} BAD []`) && output().includes("MISSING []"), output());
 });
 
-test("programs run without the 3D view, and a real drone never loads it", async () => {
+test("programs run without the 3D view", async () => {
   const { flight } = app();
   const load = flight.load;
   await until(() => !el("run").disabled, "Run is enabled", 60000);
@@ -180,16 +181,6 @@ test("programs run without the 3D view, and a real drone never loads it", async 
   await start("print('AGAIN')");
   await until(() => flight.ready && el("flight-status").hidden, "3D view again");
   await finished();
-
-  const real = document.createElement("iframe");
-  real.src = "../index.html";
-  document.body.append(real);
-  await new Promise((resolve) => { real.onload = resolve; });
-  await sleep(300);
-  const files = real.contentWindow.performance.getEntriesByType("resource").map((e) => e.name);
-  const hidden = real.contentDocument.getElementById("tab-flight").hidden;
-  real.remove();
-  assert(hidden && files.some((f) => f.includes("app.js")) && !files.some((f) => f.includes("/three")), files.join(" "));
 });
 
 test("a flight is shown in the flight tab and the sensors match it", async () => {
@@ -471,6 +462,17 @@ print("CALLS", calls, "BAD", bad)`);
   assert(Number(output().match(/CALLS (\d+) BAD \[\]/)?.[1]) > 150, output());
 });
 
+test("hiding the page lands the drone", async () => {
+  await start(IMPORT + "drone = Drone()\ndrone.pair()\ndrone.takeoff()\nprint('LOOP')\nwhile True: pass");
+  await until(() => output().includes("LOOP"), "loop");
+  const doc = frame.contentDocument;
+  Object.defineProperty(doc, "hidden", { value: true, configurable: true });
+  doc.dispatchEvent(new Event("visibilitychange"));
+  delete doc.hidden;
+  await until(() => commands().includes(LAND), "landing command", 1000);
+  assert(!app().runner.running, "still running");
+});
+
 test("a block program flies, is saved and becomes a Python program", async () => {
   await newBlocks("Lend");
   const box = el("blocks").getBoundingClientRect();
@@ -502,20 +504,22 @@ test("a block program flies, is saved and becomes a Python program", async () =>
   assert(el("file-title").textContent === "Lend.py" && app().getCode() === code && el("tab-code").hidden, "Python copy");
   [...el("files").querySelectorAll("button")].find((b) => b.textContent === "Lend.plokid").click();
   await until(() => app().blocks.ready, "block editor");
+  const beside = () => {
+    const menu = el("blocks").querySelector(".blocklyToolbox, .blocklyToolboxDiv").getBoundingClientRect();
+    const first = editorBlocks().getAllBlocks().find((b) => b.type === "drone_start").getSvgRoot().getBoundingClientRect();
+    return first.left >= menu.right;
+  };
+  assert(beside(), "the program is behind the menu");
   assert(Math.hypot(editorBlocks().scrollX - home[0], editorBlocks().scrollY - home[1]) < 1, "opened in the old scroll position");
   assert(app().getCode() === code, "the saved program is different: " + app().getCode());
+  // Opened while the window has no width, shown later.
+  frame.style.width = "0";
   openPython();
-});
-
-test("hiding the page lands the drone", async () => {
-  await start(IMPORT + "drone = Drone()\ndrone.pair()\ndrone.takeoff()\nprint('LOOP')\nwhile True: pass");
-  await until(() => output().includes("LOOP"), "loop");
-  const doc = frame.contentDocument;
-  Object.defineProperty(doc, "hidden", { value: true, configurable: true });
-  doc.dispatchEvent(new Event("visibilitychange"));
-  delete doc.hidden;
-  await until(() => commands().includes(LAND), "landing command", 1000);
-  assert(!app().runner.running, "still running");
+  [...el("files").querySelectorAll("button")].find((b) => b.textContent === "Lend.plokid").click();
+  await until(() => app().blocks.ready, "block editor");
+  frame.style.width = "";
+  await until(beside, "the program beside the menu", 2000);
+  openPython();
 });
 
 test("variables are asked inside the page and a broken block file is not overwritten", async () => {
@@ -558,6 +562,46 @@ test("side panels close and open, and Run and errors open the console", async ()
   assert(!el("files-panel").hidden && el("toggle-files").getAttribute("aria-expanded") === "true", "file panel");
 });
 
+test("a program is tried in the simulator while the controller stays connected", async () => {
+  const page = document.createElement("iframe");
+  page.src = "../index.html";
+  page.width = 1000;
+  page.height = 600;
+  document.body.append(page);
+  await new Promise((resolve) => { page.onload = resolve; });
+  const get = (id) => page.contentDocument.getElementById(id);
+  const text = () => get("output").textContent;
+  const wait = (check, what, ms = 30000) => until(check, `${what}: ${text()}`, ms);
+  const port = new SimulatedPort(); // stands for the real controller and drone
+  Object.defineProperty(page.contentWindow.navigator, "serial", { value: { requestPort: async () => port }, configurable: true });
+  const flown = () => port.received.filter((p) => p.type === 0x11 || p.type === 0x10).length;
+  const simulating = () => page.contentDocument.body.classList.contains("simulated") && !get("simulated").hidden && !get("tab-flight").hidden;
+  const loaded3d = () => page.contentWindow.performance.getEntriesByType("resource").some((e) => e.name.includes("/three"));
+  page.contentDocument.querySelector(".CodeMirror").CodeMirror.setValue(IMPORT + "drone = Drone()\ndrone.pair()\ndrone.takeoff()\nprint('UP', drone.get_height())");
+
+  await wait(() => !get("simulate").disabled, "simulator without a controller", 60000);
+  assert(get("run").disabled && !simulating() && !loaded3d(), "wrong start");
+  get("connect").click();
+  await wait(() => get("battery").textContent === "Aku 87%" && !get("run").disabled, "connection");
+  const before = flown();
+  get("simulate").click();
+  await wait(() => /UP \d/.test(text()), "simulated flight");
+  assert(simulating() && loaded3d() && get("battery").textContent === "", "it does not look like a simulator");
+  assert(flown() === before && port.flight === 0x10, "the program reached the real drone");
+  get("land").click();
+  await wait(() => port.commands.some((c) => c.join() === LAND), "Land reaches the real drone too", 1000);
+
+  await wait(() => !get("run").disabled, "Run", 60000);
+  get("run").click();
+  await wait(() => port.commands.some((c) => c.join() === TAKEOFF), "real flight");
+  assert(!simulating() && get("flight").hidden, "a real flight looks like a simulator");
+  await wait(() => text().includes("Droon võib olla veel õhus"), "end of the real flight");
+  get("simulate").click();
+  await wait(() => text().includes("Päris droon on õhus"), "refusal", 2000);
+  assert(!simulating(), "the simulator started while the real drone was in the air");
+  page.remove();
+});
+
 test("unplugging the cable ends the program", async () => {
   await start("import time\nprint('LOOP')\nwhile True: time.sleep(0.1)");
   await until(() => output().includes("LOOP"), "loop");
@@ -567,7 +611,7 @@ test("unplugging the cable ends the program", async () => {
 });
 
 // The runner splits the tests into parts that run at the same time. Every part connects first.
-// Test number n goes to part n % 4, so the order of the tests keeps the parts equally long.
+// Test number n goes to part n % 5, so the order of the tests keeps the parts equally long.
 const query = new URLSearchParams(location.search);
 const browser = query.get("browser");
 const part = query.get("part");

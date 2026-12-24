@@ -15,7 +15,8 @@
 body { --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; margin: 0; height: 100vh; display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-serif; color: var(--text); background: var(--page); }
 header, .toolbar, footer { display: flex; align-items: center; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
 .toolbar { min-height: 62px; padding-block: 6px; } /* the page must not move when Land and Stop appear */
-h1 { font: 700 1.5rem/1 var(--display); margin: 0 auto 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+h1 { font: 700 1.5rem/1 var(--display); margin: 0 auto 0 0; }
+h1 a { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; color: inherit; text-decoration: none; }
 [data-theme=dark] h1 img { box-sizing: content-box; padding: 5px 8px; border-radius: 6px; background: #fff; } /* the logo is partly black */
 #theme { padding: 7px; border-color: transparent; background: none; }
 /* One rounded track, the open view is the raised part of it. */

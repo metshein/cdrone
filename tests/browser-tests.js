@@ -648,7 +648,7 @@ test("the front page shows the drone, opens programs and connects again after a 
   await wait(() => get("battery").textContent === "Aku 87%", "connection after a reload");
   assert(port !== before && !get("editor").hidden, "the editor is not open after a reload");
 
-  page.contentWindow.location.hash = "avaleht";
+  page.contentDocument.querySelector("h1 a").click();
   await wait(() => !get("home").hidden, "front page");
   get("choose-python").click();
   await wait(() => get("file-title").textContent.endsWith(".py") && get("blocks").hidden, "Python editor");

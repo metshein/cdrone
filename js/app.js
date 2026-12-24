@@ -193,8 +193,11 @@ function use(next) {
 
 function refresh() {
   const connected = Boolean(link?.connected);
-  $("connect").querySelector("span").textContent = connected ? "Katkesta ühendus" : "Ühenda pult";
-  $("connect").disabled = runner.running || !canConnect();
+  for (const button of [$("connect"), $("home-connect")]) {
+    button.querySelector("span").textContent = connected ? "Katkesta ühendus" : "Ühenda pult";
+    button.disabled = runner.running || !canConnect();
+    button.classList.toggle("on", connected);
+  }
   $("run").disabled = !canStart() || !connected;
   $("simulate").disabled = !canStart();
   $("land").disabled = $("stop").disabled = !openLinks().length;
@@ -206,13 +209,14 @@ function refresh() {
 }
 
 // The front page and the editor are views of one page, so that the connection and Python stay loaded.
-const droneView = new DroneView($("drone-view"), () => runner.running || openLinks().some((l) => l.airborne));
+const droneView = new DroneView($("drone-view"), $("drone-place"), () => runner.running || openLinks().some((l) => l.airborne));
 const atHome = () => !$("home").hidden;
 let fileShown = false;
 function showView() {
   const home = location.hash !== "#programm";
   $("home").hidden = !home;
-  $("editor").hidden = $("run").hidden = home;
+  document.body.classList.toggle("home", home);
+  $("editor").hidden = $("run").hidden = $("connect").hidden = $("safety-note").hidden = home;
   $("simulate").hidden = home || simulated; // on the simulator page Run does the same
   for (const a of document.querySelectorAll("nav a")) {
     if ((a.hash === "#programm") !== home) a.setAttribute("aria-current", "page");
@@ -236,15 +240,14 @@ function showDrone() {
   const connected = Boolean(link?.connected);
   const active = Boolean(link?.answering);
   droneView.active = active;
-  $("drone-status").textContent = active ? "Droon on ühendatud" : connected ? "Droon ei vasta" : "Droon ei ole ühendatud";
-  $("drone-hint").textContent = active ? "" : connected ? "Pult on ühendatud. Lülita droon sisse ja oota, kuni puldi ekraanil on LINK."
-    : "Ühenda pult USB-kaabliga arvutiga, lülita droon sisse ja vajuta „Ühenda pult“.";
-  $("drone-numbers").hidden = !active;
-  if (!active) return;
-  const { counts, state } = link;
-  $("drone-battery").textContent = `${state.battery}%`;
-  $("drone-time").textContent = !counts ? "..." : counts.flightTime < 60 ? `${counts.flightTime} s` : `${Math.floor(counts.flightTime / 60)} min`;
-  for (const name of ["takeoffs", "landings", "accidents"]) $("drone-" + name).textContent = counts?.[name] ?? "...";
+  $("safety").hidden = atHome() && !openLinks().length; // nothing to land yet
+  $("drone-status").textContent = active ? "Droon on ühendatud." : connected ? "Droon ei vasta." : "Droon ei ole ühendatud.";
+  $("drone-hint").textContent = active ? "Vali all, kuidas seda programmeerid." : connected ? "Pult on ühendatud. Lülita droon sisse ja oota, kuni puldi ekraanil on LINK."
+    : "Ühenda pult USB-kaabliga arvutiga, lülita droon sisse ja vajuta nuppu.";
+  const { counts, state } = active ? link : {};
+  $("drone-battery").textContent = state ? `${state.battery}%` : "–";
+  $("drone-time").textContent = !counts ? "–" : counts.flightTime < 60 ? `${counts.flightTime} s` : `${Math.floor(counts.flightTime / 60)} min`;
+  for (const name of ["takeoffs", "landings", "accidents"]) $("drone-" + name).textContent = counts?.[name] ?? "–";
 }
 
 // Only on the front page and never during a program, which has the connection for itself.
@@ -406,7 +409,7 @@ runner.addEventListener("done", (e) => {
   }
 });
 
-$("connect").addEventListener("click", connect);
+for (const id of ["connect", "home-connect"]) $(id).addEventListener("click", connect);
 $("run").addEventListener("click", run);
 $("simulate").addEventListener("click", simulate);
 $("land").addEventListener("click", () => land());
@@ -443,7 +446,7 @@ const problem = !isSecureContext ? "Ava leht HTTPS-aadressilt või localhostist.
   : null;
 if (problem) {
   fail(problem);
-  $("connect").disabled = true;
+  $("connect").disabled = $("home-connect").disabled = true;
   $("python").textContent = "";
 } else {
   if (canConnect()) reconnect();

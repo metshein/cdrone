@@ -20,22 +20,86 @@ button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentC
 main { flex: 1; min-height: 0; padding: 0 16px; }
 #editor { display: flex; gap: 12px; }
 
-#home { overflow: auto; }
-#home > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
-#home h2 { margin-top: 0; font-size: 1.25rem; }
-#home .drone { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
-#drone-view { position: relative; flex: 3 1 300px; height: 340px; min-width: 0; display: grid; place-items: center; overflow: hidden; }
+/* Front page: a stage in the colour of a sports hall floor, and the same flight as blocks and as code. */
+body.home { --floor: #17569b; --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; background: var(--floor); }
+.home header, .home .toolbar { flex: none; }
+.home footer { background: #f3f5f7; }
+.home header { background: var(--floor); color: #fff; }
+.home nav a { color: #fff; }
+.home #simulated { color: #1d2733; }
+.home nav a[aria-current=page] { background: #fff; color: var(--floor); }
+.home .toolbar { height: 62px; margin-bottom: -62px; position: relative; z-index: 1; pointer-events: none; }
+.home .toolbar button { pointer-events: auto; }
+#home { overflow: auto; padding: 0; display: flex; flex-direction: column; }
+#home :focus-visible { outline-color: #ffb000; }
+.stage { position: relative; flex: 1 0 auto; min-height: 500px; padding: 56px 32px 24px; display: grid; grid-template-columns: 1fr minmax(300px, 1.5fr) 1fr; align-items: center; gap: 24px; background: var(--floor); color: #fff; }
+.stage > * { position: relative; }
+.stage p { margin: 0; }
+#drone-view { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 90px); mask-image: linear-gradient(transparent, #000 90px); }
 #drone-view canvas { position: absolute; inset: 0; } /* must not stretch the box when the window gets narrower */
-#drone-view .picture { width: 180px; height: 180px; fill: none; stroke: #8a97a5; stroke-width: 1; stroke-linecap: round; }
-#drone-info { flex: 2 1 280px; }
-#drone-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
-#drone-numbers dt { font-size: .9rem; color: #4a5866; }
-#drone-numbers dd { margin: 0; font-size: 1.3rem; font-weight: 600; }
-#home-message { color: #a81c13; white-space: pre-line; }
-.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.choices button { flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px 20px; text-align: left; }
-.choices button:hover { border-color: #1f4e79; background: #eaf0f6; }
-.choices strong { font-size: 1.15rem; color: #1f4e79; }
+.pitch h2 { margin: 0 0 14px; font: 700 clamp(1.9rem, 3.4vw, 3.2rem)/1.05 var(--display); max-width: 9em; text-wrap: balance; }
+.pitch p { max-width: 24em; }
+.pad { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
+.pad p { min-height: 4.2em; max-width: 24em; }
+#drone-place { flex: 1; align-self: stretch; min-height: 280px; display: grid; place-items: center; cursor: grab; touch-action: pan-y; }
+#drone-place svg { width: 180px; height: 180px; fill: none; stroke: #fff; stroke-width: 1; stroke-linecap: round; }
+#home-connect { padding: 14px 28px; border: 0; border-radius: 999px; color: var(--floor); font: 700 1.2rem var(--display); }
+#home-connect:hover:enabled { background: #dcebfb; }
+#home-connect.on { background: #0f3f75; color: #fff; }
+#drone-numbers { justify-self: end; margin: 0; display: grid; gap: 14px; text-align: right; }
+#drone-numbers dd { margin: 0; font: 700 2rem/1 var(--display); font-variant-numeric: tabular-nums; }
+#drone-numbers dt { font-size: .95rem; }
+#home-message { margin: 0; padding: 14px 32px; background: #fff; color: #a81c13; white-space: pre-line; }
+#home-message:empty { display: none; }
+
+.ways { flex: none; display: grid; grid-template-columns: 1fr 1fr; }
+.ways > button { border: 0; border-radius: 0; padding: 28px 32px; gap: 24px; align-items: center; justify-content: space-between; text-align: left; overflow: hidden; }
+#choose-blocks { background: #fff; }
+#choose-python { background: #17202a; color: #e8edf2; }
+.way { display: grid; gap: 6px; }
+.way strong { font: 700 clamp(1.7rem, 3vw, 2.7rem)/1 var(--display); }
+.ways > button:hover strong, .ways > button:focus-visible strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.ways > button:focus-visible { outline-offset: -5px; }
+.sample { flex: none; transition: transform .25s; }
+.ways > button:hover .sample { transform: translateY(-6px); }
+code.sample { white-space: pre; font: 15px/1.75 Consolas, monospace; }
+.sample b { font-weight: 400; color: #8fc7ff; }
+.sample em { font-style: normal; color: #ff9d94; }
+code.sample i { font-style: normal; color: #ffcf66; }
+/* The same colours as in the block editor; the tab below each block fits into the next one. */
+span.sample { display: grid; justify-items: start; font-size: 14px; color: #fff; }
+.b { position: relative; padding: 6px 12px; border-radius: 4px; background: var(--c); }
+.b::after { content: ""; position: absolute; left: 14px; top: 100%; width: 16px; height: 4px; border-radius: 0 0 5px 5px; background: var(--c); z-index: 1; }
+.b + .b, .b + .in, .in + .b { margin-top: 1px; }
+.b i { display: inline-block; padding: 0 9px; border-radius: 99px; background: #fff; color: #1d2733; font-style: normal; }
+.b.start { --c: #a5745b; }
+.b.fly { --c: #5b80a5; }
+.b.move { --c: #5b99a5; }
+.b.loop { --c: #5ba55b; }
+.b.loop.end { width: 90px; height: 12px; padding: 0; }
+.in { display: grid; justify-items: start; border-left: 14px solid #5ba55b; margin-top: 0 !important; }
+.in .b:last-child::after { display: none; }
+/* On a laptop both ways to program must be visible without scrolling. */
+@media (max-height: 820px) and (min-width: 901px) {
+  .stage { min-height: 320px; padding: 16px 32px 12px; }
+  #drone-place { min-height: 190px; }
+  .pad { gap: 10px; }
+  .pad p { min-height: 1.4em; max-width: none; white-space: nowrap; }
+  #home-connect { padding: 10px 24px; }
+  #drone-numbers { grid-template-columns: auto auto; gap: 12px 28px; }
+  .ways > button { padding-block: 16px; }
+  .sample { zoom: .9; }
+}
+@media (max-width: 900px) {
+  .stage { grid-template-columns: 1fr; padding: 56px 16px 20px; gap: 16px; }
+  #home, .stage { flex-basis: auto; }
+  .pitch { text-align: center; }
+  .pitch h2, .pitch p { margin-inline: auto; }
+  #drone-numbers { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 28px; text-align: center; }
+  .ways > button { flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 24px 16px; }
+}
+@media (max-width: 640px) { .ways { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sample { transition: none; } }
 
 main > .panel { flex: 3 1 0; min-width: 0; }
 main > #files-panel { flex: 0 0 220px; }

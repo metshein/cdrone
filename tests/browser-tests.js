@@ -628,13 +628,14 @@ test("the front page shows the drone, opens programs and connects again after a 
   }
 
   await load(() => { page.src = "../index.html"; });
-  assert(!get("home").hidden && get("editor").hidden && get("drone-status").textContent === "Droon ei ole ühendatud", "wrong start");
-  assert(!port && get("drone-numbers").hidden && get("land").offsetWidth && get("stop").offsetWidth, "numbers or safety buttons");
+  assert(!get("home").hidden && get("editor").hidden && get("drone-status").textContent === "Droon ei ole ühendatud.", "wrong start");
+  assert(!port && get("drone-battery").textContent === "–" && get("home-connect").offsetWidth, "numbers or connect button");
   await wait(() => get("drone-view").querySelector("canvas"), "3D drone");
-  get("connect").click();
+  get("home-connect").click();
   await wait(() => get("drone-time").textContent === "12 min", "drone numbers");
   const numbers = ["battery", "takeoffs", "landings", "accidents"].map((name) => get("drone-" + name).textContent).join();
-  assert(numbers === "87%,12,11,1" && get("drone-status").textContent === "Droon on ühendatud", numbers);
+  assert(numbers === "87%,12,11,1" && get("drone-status").textContent === "Droon on ühendatud.", numbers);
+  assert(get("land").offsetWidth && get("stop").offsetWidth, "Land and Stop are not visible");
 
   get("choose-blocks").click();
   await wait(() => get("blocks").querySelector(".blocklySvg"), "blocks", 30000);

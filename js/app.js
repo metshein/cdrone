@@ -269,6 +269,7 @@ const app = { runner, connect, blocks, get link() { return link; }, port: null, 
 if (simulated) {
   window.app = app; // for the automated tests
   $("simulated").hidden = false;
+  document.body.classList.add("simulated");
 }
 
 showFile();

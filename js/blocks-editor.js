@@ -3,6 +3,7 @@ import { defineBlocks, makeCode, parseBlocks, toolbox } from "./blocks.js";
 import { setUpQuestion } from "./question.js";
 
 const BLOCKLY = "https://cdn.jsdelivr.net/npm/blockly@13.5.1/";
+const MARGIN = 24; // px between the menu and the program
 const FILES = [
   ["blockly_compressed.js", "sha384-3IUsBI3aaL4jYfB08od972bVrD9ZJgUnc4rWGEYXirloU9etWVRkuCW2e9rHMKe5"],
   ["blocks_compressed.js", "sha384-/bZNcwcNE+hClLWOVqdvfw2RkJyKfcL8Sd3ZRJl6v6GiTHeVrGaPIwO9opQ+Gh0a"],
@@ -30,9 +31,9 @@ export class BlocksEditor {
   #language = "et";
   #loadedLanguage = null;
   #workspace = null;
-  #home = [0, 0]; // scroll position of a new workspace
   #library = null; // promise
   #opening = 0;
+  #placed = true; // the program is beside the menu
   ready = false; // a program is open and can be saved and run
 
   constructor(box, form, onChange, fail) {
@@ -40,6 +41,8 @@ export class BlocksEditor {
     this.#onChange = onChange;
     this.#fail = fail;
     this.#question = setUpQuestion(form);
+    // A page opened in a hidden window has no width. The program is placed when there is room.
+    new ResizeObserver(() => { if (this.ready && !this.#placed) this.#place(); }).observe(box);
   }
 
   async #load() {
@@ -86,9 +89,18 @@ export class BlocksEditor {
     }
     this.#workspace.clearUndo();
     this.ready = true;
-    this.resize();
-    this.#workspace.scroll(...this.#home); // not where the previous program was scrolled to
+    this.#place();
     return true;
+  }
+
+  // Scrolls the program beside the menu. Blockly limits the scrolling if the window is too narrow.
+  #place() {
+    this.resize();
+    const workspace = this.#workspace;
+    const { left, top } = workspace.getBlocksBoundingBox();
+    const x = Math.round(MARGIN - left * workspace.scale);
+    workspace.scroll(x, MARGIN - top * workspace.scale);
+    this.#placed = workspace.scrollX === x;
   }
 
   #create(Blockly) {
@@ -96,7 +108,6 @@ export class BlocksEditor {
       toolbox: toolbox(this.#language), renderer: "zelos", media: BLOCKLY + "media/", sounds: false, trashcan: true,
       zoom: { controls: true, wheel: false, startScale: 0.8 }, maxInstances: { drone_start: 1 },
     });
-    this.#home = [workspace.scrollX, workspace.scrollY];
     workspace.addChangeListener(Blockly.Events.disableOrphans); // blocks that are not connected to the start do not run
     workspace.addChangeListener((event) => { if (this.ready && !event.isUiEvent) this.#onChange(); });
     return workspace;

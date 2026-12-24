@@ -27,6 +27,8 @@ After Robolink has agreed to the use of the library. Try it in one real lesson. 
 
 ## 2. 3D flight in the simulator
 
+Built, see "The simulated flight" in the README. Compare it with a real drone when one is available.
+
 - Our own simplified drone model, made in code. No Robolink models, logo or design.
 - A "Lend" tab in the side panel opens when a program is run in the simulator. The console stays available.
 - A room with a floor grid, the drone, its shadow and its path. The camera can be turned and the drone put back to the start.

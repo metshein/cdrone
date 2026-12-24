@@ -21,7 +21,7 @@ Open http://localhost:8080/ or, without a drone, http://localhost:8080/?sim
 
 ## Tests
 
-    npm test              # packets and controller link
+    npm test              # packets, controller link, movement of the simulated drone
     npm run test:browser  # whole page in headless Chrome and Firefox, needs internet
 
 ## Publish
@@ -42,12 +42,26 @@ The server must send `.js` files as `text/javascript`.
 - `js/blocks.js` has the drone blocks and the Python code they make. `js/blocks-editor.js` shows them with
   [Blockly](https://github.com/RaspberryPiFoundation/blockly) (Apache 2.0), downloaded from jsDelivr only
   when a block program is opened. Block programs are JSON files ending in `.plokid`.
-- `js/simulator.js` is the simulated controller.
+- `js/simulator.js` is the simulated controller. It turns packets into calls of `js/flight-model.js`,
+  which calculates the movement and the sensor values and knows nothing about drawing.
+- `js/flight-view.js` draws the simulated flight in the "Lend" tab, only with `?sim`. `js/drone-model.js` is
+  our own drone model, separate so that other pages can use it. [Three.js](https://github.com/mrdoob/three.js)
+  0.185.1 (MIT) is downloaded from jsDelivr when the tab is first opened. Its addresses and checksums are in the
+  import map of `index.html`; change all of them together. 0.185 is the last version with minified files.
+  If the 3D view fails, programs still run and the tab says so.
 
 ## The codrone-edu library
 
 `codrone-edu` states no licence, so it is not included here. Each browser downloads the
 original package (version 2.11) from PyPI. Do not add a modified copy to this repository.
+
+## The simulated flight
+
+The packet formats come from `codrone-edu` 2.11 and the 1.5 m range of the distance sensors from Robolink's
+documentation. The speeds, the takeoff height (80 cm), the light effect timing and the flip are chosen to look
+right and have not been measured. There is no drift, wind or crash: the drone stops at a wall.
+The room is 5 x 5 x 3 m and the front wall is 3 m from the start. Tilt angles, acceleration and optical
+flow are not simulated.
 
 ## Known limits
 

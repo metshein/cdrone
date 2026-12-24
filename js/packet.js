@@ -1,7 +1,7 @@
 // CoDrone EDU packet format: building and parsing.
 // Packet: 0A 55 | type, length, from, to | data | CRC16 (little endian).
 
-export const Type = { Request: 0x04, Control: 0x10, Command: 0x11, State: 0x40 };
+export const Type = { Request: 0x04, Control: 0x10, Command: 0x11, State: 0x40, Altitude: 0x43, Motion: 0x44, Range: 0x45 };
 export const Device = { Drone: 0x10, Controller: 0x20, Base: 0x70 };
 export const Flight = { Ready: 0x10, Start: 0x11, TakeOff: 0x12, Flight: 0x13, Landing: 0x14, Stop: 0x20 };
 

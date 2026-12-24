@@ -64,6 +64,10 @@ The server must send `.js` files as `text/javascript`.
 `codrone-edu` states no licence, so it is not included here. Each browser downloads the
 original package (version 2.11) from PyPI. Do not add a modified copy to this repository.
 
+The page does not change to a new version by itself. The footer shows the used version and says if PyPI has a newer one.
+To change it, edit the version in `py/shim.py` and `js/library.js`, run both test commands, update the command
+reference if they ask for it and try the page with a real drone.
+
 ## The simulated flight
 
 The packet formats come from `codrone-edu` 2.11 and the 1.5 m range of the distance sensors from Robolink's

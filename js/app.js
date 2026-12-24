@@ -9,6 +9,7 @@ import { DroneView } from "./drone-view.js";
 import { BLOCKS, cleanName, extensionOf, FileStore, PYTHON } from "./files.js";
 import { BlocksEditor } from "./blocks-editor.js";
 import { setUpFileBar } from "./file-bar.js";
+import { versionText } from "./library.js";
 import { setUpDocs } from "./docs-panel.js";
 
 const USB_FILTERS = [{ usbVendorId: 1155 }]; // CoDrone EDU controller
@@ -425,6 +426,7 @@ if (simulated) {
 use(null);
 
 showView();
+versionText().then((text) => { $("version").textContent = text; });
 
 const NO_SERIAL = "See brauser ei toeta pultiga ühendumist. Kasuta arvutis Chrome'i, Edge'i või uut Firefoxi.";
 // Firefox turns Web Serial off by default on computers that have a Firefox policy, for example from ID card software.

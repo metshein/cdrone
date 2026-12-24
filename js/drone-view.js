@@ -1,5 +1,6 @@
 // The drone on the front page. It stands grey on its landing pad and takes off in colour when the real drone answers.
 // Until Three.js has loaded, and where 3D does not work, a plain picture is shown in its place.
+import { Callout } from "./callout.js";
 import { createDrone } from "./drone-model.js";
 
 const FRAME = 33; // ms, at most 30 pictures per second
@@ -59,11 +60,13 @@ export class DroneView {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     const canvas = renderer.domElement;
     const picture = this.#place.firstElementChild;
+    const callout = new Callout(this.#place, performance.now());
     let lost = false;
     canvas.addEventListener("webglcontextlost", () => {
       lost = true;
       this.ready = false;
       canvas.remove();
+      callout.remove();
       picture.style.display = "";
     });
 
@@ -88,17 +91,26 @@ export class DroneView {
     let last = performance.now();
     let pictures = 0;
     let spent = 0;
+    let place;
+    let box;
+    const project = (point) => {
+      const spot = drone.object.localToWorld(new THREE.Vector3(...point));
+      const near = spot.z > -0.015;
+      spot.project(camera);
+      return { x: (spot.x + 1) / 2 * box.width + box.left - place.left, y: (1 - spot.y) / 2 * box.height + box.top - place.top, near };
+    };
     const draw = () => {
       if (lost) return renderer.dispose();
       requestAnimationFrame(draw);
       const now = performance.now();
       if (now - last < FRAME - 4 || !this.#box.clientWidth || this.#isBusy()) return;
-      const box = this.#box.getBoundingClientRect();
-      const place = this.#place.getBoundingClientRect();
+      box = this.#box.getBoundingClientRect();
+      place = this.#place.getBoundingClientRect();
       const x = place.left + place.width / 2 - box.left;
       const y = place.top + place.height / 2 - box.top;
       const size = Math.min(place.height, place.width);
       const newLayout = [box.width, box.height, x, y, size].map(Math.round).join();
+      if (pictures && callout.update(now, project)) this.#changed = true;
       if (this.still && !this.#changed && newLayout === layout) return;
       if (newLayout !== layout) {
         layout = newLayout;
@@ -129,6 +141,7 @@ export class DroneView {
       shadow.scale.setScalar(1 + height * 3);
       shadow.material.opacity = 0.34 - height * 2;
       renderer.render(scene, camera);
+      callout.draw(project);
       if (pictures++ < TRIAL) {
         // The first picture also prepares the graphics card, so it is not counted.
         if (pictures > 1) spent += performance.now() - now;

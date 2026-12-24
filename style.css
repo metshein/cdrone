@@ -67,8 +67,22 @@ body.home { background: var(--floor); }
 .pad h2 { margin: 0; font: 700 clamp(1.5rem, 2.4vw, 2.1rem)/1.2 var(--display); }
 .pad h2 span { display: block; text-wrap: balance; }
 .pad a { color: #fff; text-underline-offset: 4px; }
-#drone-place { flex: 1; align-self: stretch; min-height: 280px; display: grid; place-items: center; cursor: grab; touch-action: pan-y; }
-#drone-place svg { width: 180px; height: 180px; fill: none; stroke: #fff; stroke-width: 1; stroke-linecap: round; }
+#drone-place { position: relative; flex: 1; align-self: stretch; min-height: 280px; display: grid; place-items: center; cursor: grab; touch-action: pan-y; }
+#drone-place > svg { width: 180px; height: 180px; fill: none; stroke: #fff; stroke-width: 1; stroke-linecap: round; }
+#callout { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; }
+#callout.on { opacity: 1; }
+#callout svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke: #ffcf66; stroke-width: 2; stroke-linejoin: round; }
+#callout path { stroke-dasharray: 1; stroke-dashoffset: 1; }
+#callout circle { fill: #ffcf66; stroke: #17202a; opacity: 0; }
+#callout p { position: absolute; left: 0; top: 0; max-width: min(210px, 60%); margin: 0; padding-bottom: 6px; text-wrap: balance; text-align: left; opacity: 0; transform: translateY(8px); }
+#callout.right p { left: auto; right: 0; text-align: right; }
+#callout strong { display: block; font: 700 1.1rem/1.2 var(--display); color: #ffcf66; }
+#callout span { display: block; font-size: .92rem; line-height: 1.3; }
+/* The point, then the line and then the text. When it goes, everything fades at once. */
+#callout.on path { stroke-dashoffset: 0; transition: stroke-dashoffset .6s .15s; }
+#callout.on circle { opacity: 1; transition: opacity .2s; }
+#callout.on p { opacity: 1; transform: none; transition: opacity .4s .55s, transform .4s .55s; }
+#callout:not(.on) :is(path, circle, p) { transition: all 0s .5s; }
 #home-connect { background: #fff; padding: 14px 28px; border: 0; border-radius: 999px; color: #17569b; font: 700 1.2rem var(--display); }
 #home-connect:hover:enabled { background: #dcebfb; }
 #home-connect.on { background: #0f3f75; color: #fff; box-shadow: inset 0 0 0 1px #7ea6d3; }
@@ -144,7 +158,7 @@ span.sample { display: grid; justify-items: start; font-size: 14px; color: #fff;
   .ways > button { flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 24px 16px; }
 }
 @media (max-width: 640px) { .ways { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .ways > button, .go::after, .safety button svg { transition: none; } .safety { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ways > button, .go::after, .safety button svg, #callout, #callout.on * { transition: none; } .safety { animation: none; } }
 
 main > .panel { flex: 3 1 0; min-width: 0; }
 main > #files-panel { flex: 0 0 220px; }

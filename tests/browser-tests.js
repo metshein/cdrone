@@ -650,6 +650,8 @@ test("the front page shows the drone, opens programs and connects again after a 
   assert(!get("home").hidden && get("editor").hidden && get("drone-status").textContent === "Tere tulemast!" && get("skip").offsetWidth && get("how").offsetWidth, "wrong start");
   assert(!port && get("drone-battery").textContent === "–" && get("home-connect").offsetWidth, "numbers or connect button");
   await wait(() => get("drone-view").querySelector("canvas"), "3D drone");
+  await wait(() => get("callout").classList.contains("on"), "text about a part of the drone", 20000);
+  assert(get("callout").textContent.includes("Eesmine kaugusandur") && !get("callout").querySelector("path").getAttribute("d").includes("NaN"), get("callout").textContent);
   get("home-connect").click();
   await wait(() => get("drone-time").textContent === "12 min", "drone numbers");
   const numbers = ["battery", "code", "takeoffs", "landings", "accidents"].map((name) => get("drone-" + name).textContent).join();

@@ -42,6 +42,7 @@ The server must send `.js` files as `text/javascript`.
   reach the real drone too. A simulation does not start while the real drone is in the air.
 - The front page, the editor, the commands and the help are views of `index.html` (`#avaleht`, `#programm`, `#kasud` and `#abi`), so that the connection and
   Python stay loaded. After a reload the page connects again by itself, if the same tab was connected.
+- `js/callout.js` shows short texts about the parts of the drone on the front page, one at a time.
 - `js/drone-view.js` draws the drone of the front page. It is grey until the drone answers. Nothing is drawn while a
   program runs or the drone is in the air. A slow computer gets a still picture.
 - `js/theme.js` switches between the light and dark look. The colours are variables at the top of `style.css`.

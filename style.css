@@ -1,15 +1,32 @@
 * { box-sizing: border-box; }
+:root {
+  color-scheme: light;
+  --page: #f3f5f7; --panel: #fff; --text: #1d2733; --muted: #4a5866; --line: #c5ced7; --edge-line: #8a97a5;
+  --link: #1f4e79; --accent: #1f4e79; --hover: #eaf0f6; --open: #dbe6f0; --error: #a81c13;
+  --floor: #17569b; --card-edge: #a9c0da; --go: #17569b; --go-text: #fff;
+}
+:root[data-theme=dark] {
+  color-scheme: dark;
+  --page: #12181f; --panel: #1c252f; --text: #e3e9ef; --muted: #a9b6c3; --line: #36434f; --edge-line: #5d6d7d;
+  --link: #8fc7ff; --accent: #2a6cab; --hover: #28343f; --open: #2b3b4b; --error: #ff9d94;
+  --floor: #143f6e; --card-edge: #0a0f14; --go: #8fc7ff; --go-text: #10202f;
+}
 [hidden] { display: none !important; }
-body { --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; margin: 0; height: 100vh; display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-serif; color: #1d2733; background: #f3f5f7; }
+body { --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; margin: 0; height: 100vh; display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-serif; color: var(--text); background: var(--page); }
 header, .toolbar, footer { display: flex; align-items: center; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
 .toolbar { min-height: 62px; padding-block: 6px; } /* the page must not move when Land and Stop appear */
 h1 { font: 700 1.5rem/1 var(--display); margin: 0 auto 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
-nav { display: flex; gap: 4px; }
-nav a { padding: 7px 12px; border-radius: 6px; color: #1f4e79; }
-nav a[aria-current=page] { background: #1f4e79; color: #fff; text-decoration: none; }
-#simulated, #flight strong { background: #ffe9a8; padding: 2px 8px; border-radius: 4px; }
+[data-theme=dark] h1 img { box-sizing: content-box; padding: 5px 8px; border-radius: 6px; background: #fff; } /* the logo is partly black */
+#theme { padding: 7px; border-color: transparent; background: none; }
+/* One rounded track, the open view is the raised part of it. */
+nav { display: flex; padding: 4px; border-radius: 99px; background: var(--open); }
+nav a { display: flex; align-items: center; gap: 8px; padding: 7px 18px; border-radius: 99px; color: var(--link); font: 700 1.1rem/1.2 var(--display); text-decoration: none; transition: background .15s; }
+nav svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+nav a:hover:not([aria-current]) { background: var(--panel); }
+nav a[aria-current=page] { background: #17569b; color: #fff; }
+#simulated, #flight strong { background: #ffe9a8; color: #1d2733; padding: 2px 8px; border-radius: 4px; }
 
-button { display: inline-flex; align-items: center; gap: 8px; font: inherit; padding: 9px 16px; border: 1px solid #8a97a5; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
+button { display: inline-flex; align-items: center; gap: 8px; font: inherit; padding: 9px 16px; border: 1px solid var(--edge-line); border-radius: 6px; background: var(--panel); color: inherit; cursor: pointer; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible { outline: 3px solid #4a90d9; outline-offset: 1px; }
 button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -18,7 +35,7 @@ button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentC
 .safety { animation: appear .25s ease-out; }
 .safety button { height: 50px; padding: 0 28px; border: 0; font: 700 1.25rem var(--display); }
 .safety button svg { width: 24px; height: 24px; stroke-width: 2.5; transition: transform .2s; }
-#land { background: #ffb81c; border-radius: 99px; }
+#land { background: #ffb81c; color: #1d2733; border-radius: 99px; }
 #land:hover:enabled { background: #ffc94d; }
 #land:hover:enabled svg { transform: translateY(3px); }
 /* The corners are cut like on a stop sign, so the two buttons differ by shape too. */
@@ -31,10 +48,10 @@ main { flex: 1; min-height: 0; padding: 0 16px; }
 #editor { display: flex; gap: 12px; }
 
 /* Front page: a stage in the colour of a sports hall floor, and the same flight as blocks and as code. */
-body.home { --floor: #17569b; background: var(--floor); }
+body.home { background: var(--floor); }
 .home header, .home .toolbar { flex: none; }
-.home footer { background: #f3f5f7; }
-.home header { background: #fff; } /* the logo needs a light background */
+.home footer { background: var(--page); }
+.home header { background: var(--panel); }
 .home .toolbar { height: 62px; margin-bottom: -62px; position: relative; z-index: 1; pointer-events: none; }
 .home .toolbar button { pointer-events: auto; }
 #home { overflow: auto; padding: 0; display: flex; flex-direction: column; }
@@ -49,26 +66,27 @@ body.home { --floor: #17569b; background: var(--floor); }
 .pad a { color: #fff; text-underline-offset: 4px; }
 #drone-place { flex: 1; align-self: stretch; min-height: 280px; display: grid; place-items: center; cursor: grab; touch-action: pan-y; }
 #drone-place svg { width: 180px; height: 180px; fill: none; stroke: #fff; stroke-width: 1; stroke-linecap: round; }
-#home-connect { padding: 14px 28px; border: 0; border-radius: 999px; color: var(--floor); font: 700 1.2rem var(--display); }
+#home-connect { background: #fff; padding: 14px 28px; border: 0; border-radius: 999px; color: #17569b; font: 700 1.2rem var(--display); }
 #home-connect:hover:enabled { background: #dcebfb; }
-#home-connect.on { background: #0f3f75; color: #fff; }
+#home-connect.on { background: #0f3f75; color: #fff; box-shadow: inset 0 0 0 1px #7ea6d3; }
+#home-connect.on:hover:enabled { background: #1a5599; }
 #drone-numbers { justify-self: start; width: 190px; margin: 0; display: grid; gap: 10px; text-align: center; }
 #drone-numbers div { padding: 8px 12px 10px; border: 1px solid #7ea6d3; border-radius: 10px; background: #0f3f7566; }
 #drone-numbers dt { font-size: .95rem; }
 #drone-numbers dd { margin: 0; font: 700 1.7rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
-#home-message { margin: 0; padding: 14px 32px; background: #fff; color: #a81c13; white-space: pre-line; }
+#home-message { margin: 0; padding: 14px 32px; background: var(--panel); color: var(--error); white-space: pre-line; }
 #home-message:empty { display: none; }
 
 /* Cards with a thick lower edge that sink when pressed, so that they look like buttons. */
 .ways { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 8px 32px 30px; background: var(--floor); }
-.ways > button { --edge: #a9c0da; border: 0; border-radius: 16px; padding: 24px 28px; gap: 24px; align-items: center; justify-content: space-between; text-align: left; box-shadow: 0 7px 0 var(--edge); transition: transform .15s, box-shadow .15s; }
+.ways > button { --edge: var(--card-edge); border: 0; border-radius: 16px; padding: 24px 28px; gap: 24px; align-items: center; justify-content: space-between; text-align: left; box-shadow: 0 7px 0 var(--edge); transition: transform .15s, box-shadow .15s; }
 .ways > button:hover { transform: translateY(-5px); box-shadow: 0 12px 0 var(--edge); }
 .ways > button:active { transform: translateY(6px); box-shadow: 0 1px 0 var(--edge); }
-#choose-blocks { background: #fff; }
+#choose-blocks { background: var(--panel); }
 #choose-python { --edge: #05080b; background: #17202a; color: #e8edf2; }
 .way { display: grid; justify-items: start; gap: 6px; }
 .way strong { font: 700 clamp(1.7rem, 3vw, 2.5rem)/1 var(--display); }
-.go { margin-top: 10px; padding: 11px 22px; border-radius: 99px; background: var(--floor); color: #fff; font: 700 1.1rem var(--display); white-space: nowrap; }
+.go { margin-top: 10px; padding: 11px 22px; border-radius: 99px; background: var(--go); color: var(--go-text); font: 700 1.1rem var(--display); white-space: nowrap; }
 .go::after { content: "→"; display: inline-block; margin-left: 10px; transition: transform .15s; }
 .ways > button:hover .go::after { transform: translateX(5px); }
 #choose-python .go { background: #ffcf66; color: #17202a; }
@@ -123,46 +141,60 @@ main > #side-panel { flex-grow: 2.4; }
 #file-bar { gap: 4px; }
 #file-bar button { padding: 9px; flex: 1; justify-content: center; gap: 5px; }
 #file-bar #file-new, #file-bar #file-new-blocks { flex-basis: 45%; }
-.bar input, form input { font: inherit; padding: 7px; border: 1px solid #8a97a5; border-radius: 6px; background: #fff; min-width: 0; }
+.bar input, form input { font: inherit; padding: 7px; border: 1px solid var(--edge-line); border-radius: 6px; background: var(--panel); min-width: 0; }
 #file-form { display: grid; gap: 6px; overflow-wrap: anywhere; }
 #title-bar { flex-wrap: nowrap; }
-#title-bar [aria-expanded=true] { background: #dbe6f0; }
+#title-bar [aria-expanded=true] { background: var(--open); }
 #file-title { flex: 1; margin: 0; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#files { flex: 1; min-height: 0; margin: 0; padding: 4px; overflow: auto; list-style: none; background: #fff; border: 1px solid #c5ced7; border-radius: 6px; }
+#files { flex: 1; min-height: 0; margin: 0; padding: 4px; overflow: auto; list-style: none; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
 #files button { width: 100%; padding: 8px 10px; border: 0; background: none; text-align: left; overflow-wrap: anywhere; }
-#files button:hover { background: #eaf0f6; }
-#files [aria-current=true] { background: #1f4e79; color: #fff; }
-#file-error { color: #a81c13; }
-[role=tab][aria-selected=true], #docs [aria-pressed=true], #languages [aria-pressed=true] { background: #1f4e79; border-color: #1f4e79; color: #fff; }
+#files button:hover { background: var(--hover); }
+#files [aria-current=true] { background: var(--accent); color: #fff; }
+#file-error { color: var(--error); }
+[role=tab][aria-selected=true], #docs [aria-pressed=true], #languages [aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: #fff; }
 #languages { margin-left: auto; display: flex; gap: 4px; }
 
-#blocks { flex: 1; min-height: 0; border: 1px solid #c5ced7; border-radius: 6px; overflow: hidden; }
+#blocks { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
 #blocks-status { margin: 0; }
 #blocks-form { flex-wrap: wrap; }
 #made-code { flex: 1; }
-#code, #made-code-text, .CodeMirror { flex: 1; width: 100%; min-height: 0; border: 1px solid #c5ced7; border-radius: 6px; font: 15px/1.5 Consolas, monospace; }
+#code, #made-code-text, .CodeMirror { flex: 1; width: 100%; min-height: 0; border: 1px solid var(--line); border-radius: 6px; font: 15px/1.5 Consolas, monospace; }
 #output, #docs-text { flex: 1; min-height: 0; margin: 0; padding: 10px; overflow: auto; border-radius: 6px; }
 #output { white-space: pre-wrap; overflow-wrap: anywhere; background: #17202a; color: #e8edf2; font: 14px/1.5 Consolas, monospace; }
 #output .info { color: #8fc7ff; }
 #output .error { color: #ff9d94; }
 #flight { flex: 3 1 0; }
-#flight p { margin: 0; font-size: .9rem; color: #4a5866; }
-#flight-view { flex: 1; min-height: 0; border: 1px solid #c5ced7; border-radius: 6px; overflow: hidden; cursor: grab; }
+#flight p { margin: 0; font-size: .9rem; color: var(--muted); }
+#flight-view { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: grab; }
 #flight-view:empty { display: none; }
 #flight-view canvas { display: block; }
 #docs { flex: 1; }
 #docs-search { flex: 1 1 140px; }
 #docs-count:empty { display: none; }
-#docs-text { background: #fff; border: 1px solid #c5ced7; padding: 4px 16px 16px; }
+#docs-text { background: var(--panel); border: 1px solid var(--line); padding: 4px 16px 16px; }
 #docs h2 { display: inline; font-size: 1.05rem; margin: 0; }
 #docs section, #docs details { margin-top: 14px; }
 #docs summary { cursor: pointer; }
-#docs ul { margin: 2px 0 0; padding-left: 20px; font-size: .92rem; color: #3c4a58; }
+#docs ul { margin: 2px 0 0; padding-left: 20px; font-size: .92rem; color: var(--muted); }
 #docs code { font: 600 13px Consolas, monospace; }
 #docs p, #docs dl { margin: 4px 0; }
-#docs dt { margin-top: 8px; font: 600 14px/1.4 Consolas, monospace; color: #1f4e79; overflow-wrap: anywhere; }
+#docs dt { margin-top: 8px; font: 600 14px/1.4 Consolas, monospace; color: var(--link); overflow-wrap: anywhere; }
 #docs dd { margin: 0; }
-#docs .example { margin: 10px 0 0; padding: 10px; overflow-x: auto; background: #f3f5f7; border-radius: 6px; font: 14px/1.5 Consolas, monospace; }
+#docs .example { margin: 10px 0 0; padding: 10px; overflow-x: auto; background: var(--page); border-radius: 6px; font: 14px/1.5 Consolas, monospace; }
 #version { margin-left: auto; }
-footer { font-size: .9rem; color: #4a5866; }
+footer { font-size: .9rem; color: var(--muted); }
 @media (max-width: 800px) { #editor { flex-direction: column; overflow: auto; } main > .panel, main > #side-panel { flex: 1 0 300px; } main > #files-panel { flex: 0 0 170px; } main > #side-panel:has(> #flight:not([hidden])) { flex-basis: 560px; } }
+
+/* The code editor in the dark look. */
+[data-theme=dark] .CodeMirror { background: var(--panel); color: var(--text); }
+[data-theme=dark] .CodeMirror-gutters { background: var(--page); border-color: var(--line); }
+[data-theme=dark] .CodeMirror-linenumber { color: #8494a4; }
+[data-theme=dark] .CodeMirror-cursor { border-color: #fff; }
+[data-theme=dark] .CodeMirror-selected, [data-theme=dark] .CodeMirror-focused .CodeMirror-selected { background: #35506b; }
+[data-theme=dark] .CodeMirror-line::selection, [data-theme=dark] .CodeMirror-line > span::selection, [data-theme=dark] .CodeMirror-line > span > span::selection { background: #35506b; }
+[data-theme=dark] .cm-s-default :is(.cm-keyword, .cm-operator) { color: #ff9d94; }
+[data-theme=dark] .cm-s-default :is(.cm-builtin, .cm-def, .cm-property, .cm-variable-2) { color: #8fc7ff; }
+[data-theme=dark] .cm-s-default :is(.cm-number, .cm-atom) { color: #ffcf66; }
+[data-theme=dark] .cm-s-default .cm-string { color: #9bd8a0; }
+[data-theme=dark] .cm-s-default .cm-comment { color: #a9b6c3; }
+[data-theme=dark] .cm-s-default .cm-error { color: #ff6b60; }

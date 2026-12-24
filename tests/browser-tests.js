@@ -669,6 +669,22 @@ test("unplugging the cable ends the program", async () => {
   assert(!app().runner.running && el("land").disabled, "page still looks connected");
 });
 
+test("the dark look can be chosen and is remembered", async () => {
+  await newBlocks("Tume");
+  const root = frame.contentDocument.documentElement;
+  const colour = (selector, name) => frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector(selector))[name];
+  const colours = () => [colour("body", "backgroundColor"), colour("#docs-text", "backgroundColor"), colour("#blocks .blocklySvg", "backgroundColor"), colour("#stop", "backgroundColor")];
+  const first = root.dataset.theme;
+  const before = colours();
+  el("theme").click();
+  const after = colours();
+  assert(root.dataset.theme !== first && frame.contentWindow.localStorage.getItem("cdrone.theme") === root.dataset.theme, "not remembered");
+  assert([0, 1, 2].every((i) => before[i] !== after[i]) && before[3] === after[3], `${before} / ${after}`);
+  el("theme").click();
+  assert(root.dataset.theme === first && colours().join() === before.join(), "the first look did not return");
+  openPython();
+});
+
 // The runner splits the tests into parts that run at the same time. Every part connects first.
 // Test number n goes to part n % 5, so the order of the tests keeps the parts equally long.
 const query = new URLSearchParams(location.search);

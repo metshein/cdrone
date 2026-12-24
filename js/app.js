@@ -10,6 +10,7 @@ import { BLOCKS, cleanName, extensionOf, FileStore, PYTHON } from "./files.js";
 import { BlocksEditor } from "./blocks-editor.js";
 import { setUpFileBar } from "./file-bar.js";
 import { versionText } from "./library.js";
+import { setUpTheme } from "./theme.js";
 import { setUpDocs } from "./docs-panel.js";
 
 const USB_FILTERS = [{ usbVendorId: 1155 }]; // CoDrone EDU controller
@@ -49,6 +50,8 @@ const getCode = () => (isBlocks() ? blocks.code() : editor ? editor.getValue() :
 
 const store = new FileStore(localStorage, EXAMPLE);
 const blocks = new BlocksEditor($("blocks"), $("blocks-form"), () => { save(); showMadeCode(); }, fail);
+
+setUpTheme($("theme"), () => blocks.updateTheme());
 
 // Read-only view of the Python code made from blocks.
 const madeCode = window.CodeMirror?.fromTextArea($("made-code-text"), { mode: "python", lineNumbers: true, readOnly: true });

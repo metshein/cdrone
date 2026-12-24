@@ -1,6 +1,7 @@
 // The block editor. Blockly is downloaded only when the first block program is opened.
 import { defineBlocks, makeCode, parseBlocks, toolbox } from "./blocks.js";
 import { setUpQuestion } from "./question.js";
+import { isDark } from "./theme.js";
 
 const BLOCKLY = "https://cdn.jsdelivr.net/npm/blockly@13.5.1/";
 const MARGIN = 24; // px between the menu and the program
@@ -9,6 +10,15 @@ const FILES = [
   ["blocks_compressed.js", "sha384-/bZNcwcNE+hClLWOVqdvfw2RkJyKfcL8Sd3ZRJl6v6GiTHeVrGaPIwO9opQ+Gh0a"],
   ["python_compressed.js", "sha384-TPobytc+Q0lsaquwkvkP1w8uKY9k7LBohfDZny0Ojc4H65PWR6GQ/BUtvQHplKaY"],
 ];
+const DARK = {
+  workspaceBackgroundColour: "#1c252f", toolboxBackgroundColour: "#12181f", toolboxForegroundColour: "#e3e9ef",
+  flyoutBackgroundColour: "#28343f", flyoutForegroundColour: "#e3e9ef", flyoutOpacity: 1, scrollbarColour: "#5d6d7d",
+};
+// The blocks keep their colours, only the surroundings change.
+function theme() {
+  const { Theme, Themes } = window.Blockly;
+  return isDark() ? Theme.defineTheme("dark", { name: "dark", base: Themes.Classic, componentStyles: DARK }) : Themes.Classic;
+}
 const LANGUAGES = {
   et: ["msg/et.js", "sha384-XJJGG/EAmjiv2+cejW3HnnMFwiClWgFKlIPVu94oNfUe89vHDCxNuC7SjyMM4YNm"],
   en: ["msg/en.js", "sha384-RxSxD+y3gjetElJbkHGWBuumPyPcd2F/HAQxc+3+8h+twD28e2Zu6b1h7Jmz5bp8"],
@@ -105,7 +115,7 @@ export class BlocksEditor {
 
   #create(Blockly) {
     const workspace = Blockly.inject(this.#box, {
-      toolbox: toolbox(this.#language), renderer: "zelos", media: BLOCKLY + "media/", sounds: false, trashcan: true,
+      toolbox: toolbox(this.#language), renderer: "zelos", theme: theme(), media: BLOCKLY + "media/", sounds: false, trashcan: true,
       zoom: { controls: true, wheel: false, startScale: 0.8 }, maxInstances: { drone_start: 1 },
     });
     workspace.addChangeListener(Blockly.Events.disableOrphans); // blocks that are not connected to the start do not run
@@ -120,6 +130,7 @@ export class BlocksEditor {
     window.Blockly?.hideChaff();
   }
 
+  updateTheme() { this.#workspace?.setTheme(theme()); }
   content() { return JSON.stringify(window.Blockly.serialization.workspaces.save(this.#workspace)); }
   code() { return makeCode(window.Blockly, this.#workspace); }
   resize() { if (this.#workspace) window.Blockly.svgResize(this.#workspace); }

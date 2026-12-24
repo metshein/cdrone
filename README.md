@@ -44,6 +44,7 @@ The server must send `.js` files as `text/javascript`.
   Python stay loaded. After a reload the page connects again by itself, if the same tab was connected.
 - `js/drone-view.js` draws the drone of the front page. It is grey until the drone answers. Nothing is drawn while a
   program runs or the drone is in the air. A slow computer gets a still picture.
+- `js/theme.js` switches between the light and dark look. The colours are variables at the top of `style.css`.
 - `py/shim.py` replaces the library's serial port, receive thread and sleep in memory.
 - `js/files.js` keeps the programs in the browser (localStorage), `js/file-bar.js` is the file panel.
 - `js/docs.js` is the beginner guide and `js/reference.js` the complete command reference, both in

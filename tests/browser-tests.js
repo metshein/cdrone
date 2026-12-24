@@ -580,7 +580,7 @@ test("a program is tried in the simulator while the controller stays connected",
   page.contentDocument.querySelector(".CodeMirror").CodeMirror.setValue(IMPORT + "drone = Drone()\ndrone.pair()\ndrone.takeoff()\nprint('UP', drone.get_height())");
 
   await wait(() => !get("simulate").disabled, "simulator without a controller", 60000);
-  assert(get("run").disabled && !simulating() && !loaded3d(), "wrong start");
+  assert(get("run").disabled && !simulating() && !loaded3d() && !get("land").offsetWidth, "wrong start");
   get("connect").click();
   await wait(() => get("battery").textContent === "Aku 87%" && !get("run").disabled, "connection");
   const before = flown();
@@ -599,6 +599,7 @@ test("a program is tried in the simulator while the controller stays connected",
   await wait(() => text().includes("Droon võib olla veel õhus"), "end of the real flight");
   get("simulate").click();
   await wait(() => text().includes("Päris droon on õhus"), "refusal", 2000);
+  assert(get("land").offsetWidth && get("stop").offsetWidth, "Land and Stop are not visible");
   assert(!simulating(), "the simulator started while the real drone was in the air");
   page.remove();
 });

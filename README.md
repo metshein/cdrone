@@ -29,7 +29,7 @@ simulator; the automated tests use it.
 
 ## Publish
 
-Copy `index.html`, `style.css`, `js/` and `py/` to a folder on the web server, for example `/cdrone/`.
+Copy `index.html`, `style.css`, `img/`, `js/` and `py/` to a folder on the web server, for example `/cdrone/`.
 The server must send `.js` files as `text/javascript`.
 
 ## How it works
@@ -67,6 +67,9 @@ original package (version 2.11) from PyPI. Do not add a modified copy to this re
 The page does not change to a new version by itself. The footer shows the used version and says if PyPI has a newer one.
 To change it, edit the version in `py/shim.py` and `js/library.js`, run both test commands, update the command
 reference if they ask for it and try the page with a real drone.
+
+The logo `img/codrone-edu-logo.svg` belongs to Robolink and is unchanged from robolink.com. They agreed to its use in a
+conversation; the written agreement is still to come. Do not change its colours or shape.
 
 ## The simulated flight
 

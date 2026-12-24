@@ -1,8 +1,9 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-serif; color: #1d2733; background: #f3f5f7; }
+body { --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; margin: 0; height: 100vh; display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-serif; color: #1d2733; background: #f3f5f7; }
 header, .toolbar, footer { display: flex; align-items: center; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
-h1 { font-size: 1.15rem; margin: 0 auto 0 0; }
+.toolbar { min-height: 62px; padding-block: 6px; } /* the page must not move when Land and Stop appear */
+h1 { font-size: 1.15rem; margin: 0 auto 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 nav { display: flex; gap: 4px; }
 nav a { padding: 7px 12px; border-radius: 6px; color: #1f4e79; }
 nav a[aria-current=page] { background: #1f4e79; color: #fff; text-decoration: none; }
@@ -14,20 +15,26 @@ button:disabled { opacity: .45; cursor: default; }
 button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #run { background: #1d6b45; border-color: #1d6b45; color: #fff; }
 .safety { margin-left: auto; display: flex; gap: 12px; }
-#land { background: #f2b51d; border-color: #b98605; font-weight: 600; }
-#stop { background: #c0271d; border-color: #c0271d; color: #fff; font-weight: 600; }
+.safety { animation: appear .25s ease-out; }
+.safety button { height: 50px; padding: 0 28px; border: 0; font: 700 1.25rem var(--display); }
+.safety button svg { width: 24px; height: 24px; stroke-width: 2.5; transition: transform .2s; }
+#land { background: #ffb81c; border-radius: 99px; }
+#land:hover:enabled { background: #ffc94d; }
+#land:hover:enabled svg { transform: translateY(3px); }
+/* The corners are cut like on a stop sign, so the two buttons differ by shape too. */
+#stop { background: #d3221a; color: #fff; border-radius: 0; clip-path: polygon(15px 0, calc(100% - 15px) 0, 100% 15px, 100% calc(100% - 15px), calc(100% - 15px) 100%, 15px 100%, 0 calc(100% - 15px), 0 15px); }
+#stop:hover:enabled { background: #b01810; }
+#stop:focus-visible { outline-color: #fff; outline-offset: -7px; }
+@keyframes appear { from { opacity: 0; transform: translateY(-10px) scale(.92); } }
 
 main { flex: 1; min-height: 0; padding: 0 16px; }
 #editor { display: flex; gap: 12px; }
 
 /* Front page: a stage in the colour of a sports hall floor, and the same flight as blocks and as code. */
-body.home { --floor: #17569b; --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; background: var(--floor); }
+body.home { --floor: #17569b; background: var(--floor); }
 .home header, .home .toolbar { flex: none; }
 .home footer { background: #f3f5f7; }
-.home header { background: var(--floor); color: #fff; }
-.home nav a { color: #fff; }
-.home #simulated { color: #1d2733; }
-.home nav a[aria-current=page] { background: #fff; color: var(--floor); }
+.home header { background: #fff; } /* the logo needs a light background */
 .home .toolbar { height: 62px; margin-bottom: -62px; position: relative; z-index: 1; pointer-events: none; }
 .home .toolbar button { pointer-events: auto; }
 #home { overflow: auto; padding: 0; display: flex; flex-direction: column; }
@@ -99,7 +106,7 @@ span.sample { display: grid; justify-items: start; font-size: 14px; color: #fff;
   .ways > button { flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 24px 16px; }
 }
 @media (max-width: 640px) { .ways { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .sample { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sample, .safety button svg { transition: none; } .safety { animation: none; } }
 
 main > .panel { flex: 3 1 0; min-width: 0; }
 main > #files-panel { flex: 0 0 220px; }

@@ -201,6 +201,9 @@ function refresh() {
   $("run").disabled = !canStart() || !connected;
   $("simulate").disabled = !canStart();
   $("land").disabled = $("stop").disabled = !openLinks().length;
+  // Shown when there is something to land: a connected controller or a simulated flight.
+  const simulating = simulation !== null && ((runner.running && target === simulation) || simulation.airborne);
+  $("safety").hidden = !connected && !simulating;
   $("flight-reset").disabled = runner.running;
   $("tab-flight").disabled = !simulated && target === link && (runner.running || Boolean(link?.airborne)); // a real flight is not drawn
   $("python").textContent = runner.running ? "Programm töötab" : runner.ready ? "Python valmis" : "Python laadib...";
@@ -240,7 +243,6 @@ function showDrone() {
   const connected = Boolean(link?.connected);
   const active = Boolean(link?.answering);
   droneView.active = active;
-  $("safety").hidden = atHome() && !openLinks().length; // nothing to land yet
   $("drone-status").textContent = active ? "Droon on ühendatud." : connected ? "Droon ei vasta." : "Droon ei ole ühendatud.";
   $("drone-hint").textContent = active ? "Vali all, kuidas seda programmeerid." : connected ? "Pult on ühendatud. Lülita droon sisse ja oota, kuni puldi ekraanil on LINK."
     : "Ühenda pult USB-kaabliga arvutiga, lülita droon sisse ja vajuta nuppu.";

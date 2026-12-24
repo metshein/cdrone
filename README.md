@@ -74,6 +74,10 @@ reference if they ask for it and try the page with a real drone.
 The logo `img/codrone-edu-logo.svg` belongs to Robolink and is unchanged from robolink.com. They agreed to its use in a
 conversation; the written agreement is still to come. Do not change its colours or shape.
 
+The pictures in `img/help/` are smaller copies of those in the CoDrone EDU course on metshein.com, whose author owns this
+site. Some of them are based on Robolink's drawings and photos, so the same agreement covers them. The numbers on
+`controller.webp` were added here. If you add a picture, add its size to `SIZES` in `js/help.js`.
+
 ## The simulated flight
 
 The packet formats come from `codrone-edu` 2.11 and the 1.5 m range of the distance sensors from Robolink's

@@ -695,6 +695,9 @@ test("the help and the commands are pages of their own, in both languages", asyn
   await go("abi-kontakt", "help");
   assert(el("editor").hidden && el("home").hidden && el("commands").hidden && el("help").scrollTop > 100, "not at the topic");
   assert(el("help-topics").children.length === el("help-text").children.length, "help topics");
+  const pictures = [...el("help-text").querySelectorAll("img")];
+  await Promise.all(pictures.map((image) => image.decode()));
+  assert(pictures.length > 15 && pictures.every((i) => i.naturalWidth === Number(i.getAttribute("width")) && i.naturalHeight === Number(i.getAttribute("height"))), "pictures or their sizes");
   const mail = el("abi-kontakt").querySelector("a");
   assert(mail.href === `mailto:${mail.textContent}`, mail.href);
   choose("help", "en");

@@ -1,12 +1,36 @@
 // The help page: the project, the drone, how to connect, fly safely and solve problems and the contact.
 // The commands have their own page, see docs-panel.js.
 // The facts about the drone and the controller come from Robolink's CoDrone EDU manual 3.2 and help centre
-// (help.robolink.com, read in December 2026), in our own words.
+// (help.robolink.com, read in December 2026) and from the course on metshein.com, where the pictures are from too.
 const EMAIL = "metshein@gmail.com";
 const $ = (id) => document.getElementById(id);
 
+// Width and height of the pictures in img/help, so that the page does not jump while they load.
+const SIZES = {
+  "area": [800, 435],
+  "battery": [700, 368],
+  "broken-frame": [600, 400],
+  "charger-light": [800, 527],
+  "controller": [900, 468],
+  "emergency": [700, 397],
+  "floor": [600, 276],
+  "hands": [600, 497],
+  "insert-battery": [800, 430],
+  "kit": [700, 746],
+  "link": [600, 496],
+  "low-battery": [420, 428],
+  "paired": [700, 536],
+  "parts-bottom": [671, 628],
+  "parts-top": [710, 628],
+  "people": [420, 471],
+  "propellers": [600, 600],
+  "sensors": [700, 392],
+  "sticks": [900, 374],
+  "trim": [700, 358],
+};
+
 // Each part of a topic is [tag, Estonian, English]. Lists have an array of lines in both languages.
-// A "dl" has pairs of a name and its explanation.
+// A "dl" has pairs of a name and its explanation. "figures" are pictures next to each other: [file, Estonian, English].
 const TOPICS = [
   {
     id: "abi-projekt",
@@ -35,12 +59,39 @@ const TOPICS = [
     parts: [
       ["p", "CoDrone EDU on väike õppedroon siseruumi jaoks. Pult ühendatakse arvutiga kaabli abil ja pult saadab käsud droonile raadio teel.",
         "CoDrone EDU is a small indoor drone for learning. The controller is connected to the computer with a cable and sends the commands to the drone by radio."],
-      ["h4", "Drooni osad", "Parts of the drone"],
+      ["h4", "Mida droon suudab?", "What can the drone do?"],
+      ["ul", [
+        "Tõuseb õhku, hõljub paigal ja maandub ise.",
+        "Lendab igas suunas, pöörab ja teeb saltosid.",
+        "Mõõdab kaugust, kõrgust, kiirendust, õhurõhku ja temperatuuri.",
+        "Tunneb maas seistes ära põranda või kaardi värvi.",
+        "Muudab tule värvi ja mängib helisid.",
+        "Saab programmis andurite järgi ise otsustada, näiteks peatuda seina ees.",
+      ], [
+        "Takes off, hovers in place and lands by itself.",
+        "Flies in every direction, turns and does flips.",
+        "Measures distance, height, acceleration, air pressure and temperature.",
+        "Recognises the colour of the floor or a card while standing on it.",
+        "Changes the colour of its light and plays sounds.",
+        "Can decide by its sensors in a program, for example stop in front of a wall.",
+      ]],
+      ["p", "Droon ei väldi takistusi ise ja sellel ei ole GPS-i. Seda peab tegema sinu programm või sina puldiga.",
+        "The drone does not avoid obstacles by itself and has no GPS. Your program, or you with the controller, must take care of that."],
+      ["h4", "Mis on karbis?", "What is in the box?"],
+      ["figures", [["kit", "Droon, pult, kaks akut, laadija, Micro USB kaabel, varupropellerid, tööriistad, värvilised kaardid ja juhend.", "The drone, controller, two batteries, charger, Micro USB cable, spare propellers, tools, coloured cards and the guide."]]],
+      ["h4", "Drooni osad ja andurid", "Parts and sensors of the drone"],
+      ["figures", [["parts-top", "Droon ülalt.", "The drone from above: front range sensor, action button, frame and light."]]],
+      ["figures", [["parts-bottom", "Droon alt.", "The drone from below: bottom range sensor, two colour sensors, pairing button, optical flow sensor, battery slot and Micro USB port."]]],
       ["dl", [
         ["Eesmine kaugusandur", "Mõõdab kaugust ees oleva esemeni, kuni 1,5 meetrit."],
         ["Alumine kaugusandur", "Mõõdab kõrgust põrandast, kuni 1,5 meetrit."],
-        ["Põrandakaamera", "Jälgib põrandat ja aitab droonil aru saada, kuhu see on liikunud."],
+        ["Optilise voo andur", "Jälgib põrandat ja aitab droonil aru saada, kuhu see on liikunud."],
         ["Kaks värviandurit", "Näevad drooni all oleva pinna värvi. Töötavad ainult siis, kui droon on maas."],
+        ["Güroskoop ja kiirendusandur", "Drooni sees. Mõõdavad kallet, pööramist ja kiirendust ning hoiavad drooni tasakaalus."],
+        ["Baromeeter", "Drooni sees. Mõõdab õhurõhku ja aitab kõrgust hoida."],
+        ["Tegevusnupp", "Vajuta kiiresti 4 korda, et güroskoop nullida."],
+        ["Sidumisnupp", "Seob drooni puldiga."],
+        ["USB-pesa", "Ainult drooni tarkvara uuendamiseks. Akut see ei lae."],
         ["Tuli", "Näitab drooni olekut. Värvi saad programmis ise valida."],
         ["Neli propellerit ja raam", "Raam kaitseb propellereid ja ka sind. Punased propellerid on tavaliselt ees."],
       ], [
@@ -48,25 +99,80 @@ const TOPICS = [
         ["Bottom range sensor", "Measures the height above the floor, up to 1.5 metres."],
         ["Optical flow sensor", "Looks at the floor and helps the drone to know where it has moved."],
         ["Two color sensors", "See the colour of the surface under the drone. They work only when the drone is on the ground."],
+        ["Gyroscope and accelerometer", "Inside the drone. They measure tilt, turning and acceleration and keep the drone in balance."],
+        ["Barometer", "Inside the drone. Measures air pressure and helps to keep the height."],
+        ["Action button", "Press quickly 4 times to reset the gyroscope."],
+        ["Pairing button", "Pairs the drone with a controller."],
+        ["USB port", "Only for updating the drone's firmware. It does not charge the battery."],
         ["Light", "Shows the state of the drone. A program can choose its colour."],
         ["Four propellers and the frame", "The frame protects the propellers and you too. The red propellers are usually at the front."],
       ]],
-      ["h4", "Puldi nupud, kui lendad ilma programmita", "Controller buttons when you fly without a program"],
-      ["dl", [
-        ["Toitenupp", "Vahetab lendamise ja LINK-i vahel, kui pult on arvutiga ühendatud. LINK on programmeerimiseks."],
-        ["L1", "Hoia 3 sekundit, et õhku tõusta või maanduda. Lühike vajutus muudab kiirust."],
-        ["Vasak juhtkang", "Üles, alla ja pööramine."],
-        ["Parem juhtkang", "Edasi, tagasi, vasakule ja paremale."],
-        ["Nooleklahvid", "Parandavad triivimist."],
-        ["P", "Hoia all, et siduda pult uue drooniga."],
+    ],
+  },
+  {
+    id: "abi-pult",
+    title: ["Pult", "The controller"],
+    parts: [
+      ["p", "Programmeerimisel on pult arvuti ja drooni vahel ning ekraanil on LINK. Ilma programmita saad puldiga ise lennata. Siis töötavad nupud nii:",
+        "While programming, the controller is the link between the computer and the drone and shows LINK. Without a program you can fly with it yourself. Then the buttons do this:"],
+      ["figures", [["controller", "Puldi nupud. Numbrite seletus on allpool.", "The buttons of the controller. The numbers are explained below."]]],
+      ["ol", [
+        "L1: hoia 3 sekundit, et õhku tõusta või maanduda. Lühike vajutus muudab kiirust: 30%, 70% või 100%. Alusta 30%-ga, ekraanil on siis S1.",
+        "Antenn: tõmba pikaks ja suuna drooni poole.",
+        "Micro USB pesa: siia käib arvuti kaabel.",
+        "R1: lühike vajutus muudab drooni ja puldi tule värvi. Hoia all ja lükka paremat juhtkangi, et teha salto.",
+        "H: lühike vajutus lülitab ekraani valguse. All hoides lendab droon stardikoha poole, aga ei väldi takistusi.",
+        "Toitenupp: hoia all, et pult sisse või välja lülitada. Kui pult on arvuti küljes, vahetab lühike vajutus lendamise ja LINK-i vahel.",
+        "Vasak juhtkang: üles, alla ja pööramine.",
+        "Parem juhtkang: edasi, tagasi, vasakule ja paremale.",
+        "S: eelmine ekraanivaade. Hoia all, et avada seaded.",
+        "Nooled: parandavad triivimist.",
+        "P: järgmine ekraanivaade. Hoia all, et siduda pult drooniga.",
       ], [
-        ["Power button", "Switches between flying and LINK when the controller is connected to a computer. LINK is for programming."],
-        ["L1", "Hold for 3 seconds to take off or land. A short press changes the speed."],
-        ["Left stick", "Up, down and turning."],
-        ["Right stick", "Forward, backward, left and right."],
-        ["Arrow buttons", "Correct drifting."],
-        ["P", "Hold to pair the controller with a new drone."],
+        "L1: hold for 3 seconds to take off or land. A short press changes the speed: 30%, 70% or 100%. Start with 30%, the screen then shows S1.",
+        "Antenna: extend it and point it at the drone.",
+        "Micro USB port: for the cable to the computer.",
+        "R1: a short press changes the light colour of the drone and the controller. Hold it and push the right stick to do a flip.",
+        "H: a short press switches the light of the screen. When held, the drone flies towards the takeoff place but does not avoid obstacles.",
+        "Power button: hold to switch the controller on or off. When it is connected to a computer, a short press switches between flying and LINK.",
+        "Left stick: up, down and turning.",
+        "Right stick: forward, backward, left and right.",
+        "S: previous screen. Hold to open the settings.",
+        "Arrows: correct drifting.",
+        "P: next screen. Hold to pair the controller with a drone.",
       ]],
+      ["h4", "Juhtkangid", "Sticks"],
+      ["figures", [["sticks", "Vasak juhtkang juhib kõrgust ja pööramist, parem liikumist.", "The left stick controls the height (Üles = up, Alla = down) and turning, the right one the movement (Edasi = forward, Tagasi = backward)."]]],
+      ["h4", "Triivimise parandamine", "Correcting drift"],
+      ["figures", [["trim", "Kui droon triivib paremale, vajuta vasakut noolt. Vajuta alati vastassuunda ja vähehaaval.", "If the drone drifts to the right, press the left arrow. Always press the opposite way, little by little."]]],
+    ],
+  },
+  {
+    id: "abi-aku",
+    title: ["Aku ja laadimine", "Battery and charging"],
+    parts: [
+      ["ol", [
+        "Lase akul pärast lendu jahtuda.",
+        "Pane aku laadijasse nii, et sakk jääb laadija keskkoha poole.",
+        "Ühenda laadija Micro USB kaabliga arvutisse või 5-voldisesse laadijasse. Kahe aku jaoks on vaja 2 amprit.",
+        "Oota, kuni punane tuli kustub. Selleks kulub umbes tund.",
+        "Võta aku laadijast välja.",
+      ], [
+        "Let the battery cool down after a flight.",
+        "Put the battery into the charger with the tab towards the middle of the charger.",
+        "Connect the charger with the Micro USB cable to a computer or a 5 volt power source. Two batteries need 2 amps.",
+        "Wait until the red light goes out. It takes about an hour.",
+        "Take the battery out of the charger.",
+      ]],
+      ["figures", [["charger-light", "Punane tuli põleb: aku laeb. Tuli kustub: aku on täis. Tuli vilgub: laadija ei leia akut.", "Red light on: charging. Light off: the battery is full. Light blinking: the charger does not find a battery."]]],
+      ["h4", "Kui aku saab tühjaks", "When the battery runs low"],
+      ["p", "Droon piiksub, selle tuli vilgub punaselt ja pult väriseb. Maanda droon kohe. Ära lase akul päris tühjaks saada, see rikub akut. Pult töötab kahe AA-patareiga, neid pult ei lae.",
+        "The drone beeps, its light flashes red and the controller vibrates. Land at once. Do not let the battery run completely empty, it damages the battery. The controller uses two AA batteries and does not charge them."],
+      ["figures", [
+        ["low-battery", "Akude tase on puldi ekraani üleval paremal.", "The battery levels are at the top right of the controller's screen."],
+        ["battery", "Paisunud akut ei tohi kasutada ega laadida.", "Never use or charge a swollen battery (right)."],
+      ]],
+      ["p", "Vii katkine aku ohtlike jäätmete kogumiskohta, mitte prügikasti.", "Take a damaged battery to a hazardous waste collection point, do not put it in the bin."],
     ],
   },
   {
@@ -88,6 +194,12 @@ const TOPICS = [
         "Press “Ühenda pult” (connect) and choose the controller from the list.",
         "When the drone on the front page turns colourful and numbers appear next to it, everything is ready.",
       ]],
+      ["figures", [
+        ["insert-battery", "Aku käib drooni tagant sisse.", "The battery goes in from the back of the drone."],
+        ["link", "Kaabel on küljes ja ekraanil on LINK.", "The cable is connected and the screen shows LINK."],
+      ]],
+      ["h4", "Kas droon ja pult leidsid teineteist?", "Have the drone and the controller found each other?"],
+      ["figures", [["paired", "Vasakul on ühendus olemas ja drooni tuli põleb ühtlaselt. Paremal droon puudub ja tuli vilgub punaselt. Seda ekraani näed siis, kui LINK on välja lülitatud.", "On the left the drone is connected and its light is steady. On the right there is no drone and the light flashes red. You see this screen when LINK is off."]]],
     ],
   },
   {
@@ -132,14 +244,59 @@ const TOPICS = [
         "Extend the controller's antenna and point it at the drone.",
         "Do not use or charge a swollen or damaged battery. Do not leave a battery charging unattended.",
       ]],
+      ["h4", "Lennuala", "Flying area"],
+      ["figures", [["area", "Alguses jäta vähemalt 3 × 3 meetrit vaba ruumi ja lenda umbes 1 meetri kõrgusel.", "At first leave at least 3 × 3 metres of free space and fly at a height of about 1 metre."]]],
+      ["figures", [
+        ["floor", "Tume vaip ja peegeldav põrand segavad andureid.", "A dark carpet (left) and a shiny floor (right) confuse the sensors."],
+        ["people", "Ära lenda inimeste kohal.", "Do not fly over people."],
+        ["hands", "Ära puuduta propellereid, kui aku on sees.", "Do not touch the propellers while the battery is in."],
+      ]],
       ["h4", "Maandu või Stop?", "Land or Stop?"],
       ["p", "„Maandu“ katkestab programmi ja droon laskub põrandale. Kasuta seda peaaegu alati. „Stop“ seiskab mootorid kohe ja droon kukub. Kasuta seda ainult siis, kui keegi võib viga saada.",
         "“Maandu” (land) ends the program and the drone comes down to the floor. Use it almost always. “Stop” cuts the motors at once and the drone falls. Use it only when somebody could get hurt."],
       ["h4", "Kui leht ei vasta või kaabel tuleb lahti", "If the page does not respond or the cable comes loose"],
       ["p", "Hoia puldil L1 all ja tõmba vasak juhtkang alla. Mootorid seiskuvad ja droon kukub. Harjuta see liigutus enne esimest lendu selgeks.",
         "Hold L1 on the controller and pull the left stick down. The motors stop and the drone falls. Learn this movement before the first flight."],
+      ["figures", [["emergency", "Hädaseiskamine: hoia L1 all ja tõmba vasak juhtkang alla.", "Emergency stop: hold L1 and pull the left stick down."]]],
       ["p", "Kui vahetad programmi ajal brauseri vahelehte, katkeb programm ja leht saadab droonile maandumiskäsu.",
         "If you switch to another browser tab during a program, the program ends and the page tells the drone to land."],
+    ],
+  },
+  {
+    id: "abi-kontroll",
+    title: ["Kontrolli drooni", "Check the drone"],
+    parts: [
+      ["p", "Vaata droon üle enne lendu ja pärast iga kukkumist. Võta enne aku välja.",
+        "Look the drone over before a flight and after every crash. Take the battery out first."],
+      ["h4", "Raam", "Frame"],
+      ["figures", [["broken-frame", "Pragunenud või murdunud raamiga ei tohi lennata.", "Do not fly with a cracked or broken frame."]]],
+      ["h4", "Propellerid", "Propellers"],
+      ["figures", [["propellers", "Droon ülalt, esiosa üleval. F ja F on nurgiti, R ja R samuti. F pöörleb päripäeva (cw), R vastupäeva (ccw).", "The drone from above with its front at the top. F and F are diagonal, R and R too. F turns clockwise (cw), R counter-clockwise (ccw)."]]],
+      ["ul", [
+        "Vaheta propeller, mis on paindunud, mõrane või katki.",
+        "Eemalda propelleri alt juuksed ja niidid komplektis oleva tööriistaga.",
+        "Täht F või R on propelleri peal. Värv ei näita liiki, aga punased pannakse tavaliselt ette.",
+      ], [
+        "Change a propeller that is bent, cracked or chipped.",
+        "Remove hair and threads from under a propeller with the tool in the box.",
+        "The letter F or R is on the propeller. The colour does not show the kind, but the red ones usually go to the front.",
+      ]],
+      ["h4", "Mootorid", "Motors"],
+      ["ul", [
+        "Puhu igale propellerile. See peab kergelt pöörlema ega tohi vibada.",
+        "Võrdle mootoreid: kui üks jääb teistest palju kiiremini seisma, on see kulunud või selle all on prügi.",
+        "Vaata, et juhtmed oleksid terved ja mootori all oleks kummist jalg.",
+      ], [
+        "Blow on each propeller. It must turn easily and must not wobble.",
+        "Compare the motors: if one stops much sooner than the others, it is worn or has dirt under it.",
+        "Check that the wires are whole and that there is a rubber foot under each motor.",
+      ]],
+      ["a", "Robolinki video mootori vahetamisest (inglise keeles)", "Robolink's video about replacing a motor", "https://robolink.com/codrone-edu-motors"],
+      ["h4", "Andurid", "Sensors"],
+      ["figures", [["sensors", "Alumised andurid peavad olema puhtad ja katmata. Kleebist ära nende peale pane.", "The sensors underneath must be clean and uncovered. Do not put a sticker on them."]]],
+      ["h4", "Aku", "Battery"],
+      ["p", "Aku peab olema sile ja terve. Paisunud, mõlkis või väga kuuma akut ära kasuta.",
+        "The battery must be smooth and whole. Do not use a swollen, dented or very hot battery."],
     ],
   },
   {
@@ -227,8 +384,8 @@ const TOPICS = [
       ["p", "Kahe aku korraga laadimiseks peab laadija andma 5 volti ja 2 amprit. Ühenda kaabel lahti ja uuesti külge. Laadimise ajal põleb punane tuli.",
         "To charge two batteries at once the power source must give 5 volts and 2 amps. Unplug the cable and plug it in again. A red light is on while charging."],
       ["h4", "Droon läheb õhkutõusul ümber", "The drone tips over when taking off"],
-      ["p", "Vaata, et propellerid oleksid terved ja õigel kohal. Propellereid on kahte liiki, F ja R, ning kõrvuti ei tohi olla kaht sama liiki. Õige paigutuse joonis on Robolinki juhendi leheküljel 18.",
-        "Check that the propellers are whole and in the right places. There are two kinds, F and R, and two of the same kind must not be side by side. The drawing is on page 18 of Robolink's manual."],
+      ["p", "Vaata, et propellerid oleksid terved ja õigel kohal. Propellereid on kahte liiki, F ja R, ning kõrvuti ei tohi olla kaht sama liiki. Õige paigutuse joonis on teemas „Kontrolli drooni“.",
+        "Check that the propellers are whole and in the right places. There are two kinds, F and R, and two of the same kind must not be side by side. The drawing is in the topic “Check the drone”."],
       ["h4", "Teated puldi ekraanil", "Messages on the controller's screen"],
       ["dl", [
         ["DISCONNECTED", "Droon ei ole ühendatud. Vaata, et droon oleks sees ja lähedal ning antenn pikaks tõmmatud."],
@@ -342,6 +499,17 @@ function make(tag, text = "", properties = {}) {
 
 function makePart([tag, et, en, address], language) {
   const content = language === "et" ? et : en;
+  if (tag === "figures") {
+    const box = make("div", "", { className: "figures" });
+    for (const [name, ...captions] of et) {
+      const [width, height] = SIZES[name];
+      const figure = make("figure");
+      // The caption says what is in the picture, so the picture needs no text of its own.
+      figure.append(make("img", "", { src: `img/help/${name}.webp`, width, height, alt: "" }), make("figcaption", captions[language === "et" ? 0 : 1]));
+      box.append(figure);
+    }
+    return box;
+  }
   if (tag === "dl") {
     const list = make(tag);
     for (const [name, text] of content) list.append(make("dt", name), make("dd", text));

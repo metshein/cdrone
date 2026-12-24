@@ -1,7 +1,10 @@
 // Page logic: connects the editor, the buttons, the Python runner and the controller.
 import { ControllerLink } from "./link.js";
+import { packets } from "./packet.js";
 import { PythonRunner } from "./runner.js";
 import { SimulatedPort } from "./simulator.js";
+import { FlightModel } from "./flight-model.js";
+import { FlightView } from "./flight-view.js";
 import { BLOCKS, cleanName, extensionOf, FileStore } from "./files.js";
 import { BlocksEditor } from "./blocks-editor.js";
 import { setUpFileBar } from "./file-bar.js";
@@ -116,15 +119,28 @@ for (const name of ["files", "side"]) {
   });
 }
 
-// Side panel: console and help.
+// The 3D view of the simulated drone. A real drone is never drawn, so drawing cannot delay its commands.
+const model = simulated ? new FlightModel() : null;
+const flight = simulated ? new FlightView($("flight-view"), $("flight-status"), model) : null;
+$("tab-flight").hidden = !simulated;
+$("flight-reset").addEventListener("click", () => {
+  model.reset();
+  link?.write(packets.requestState()); // the page must know that the drone is on the ground
+});
+
+// Side panel: console, flight and help.
 const showDocs = setUpDocs();
 function showTab(name) {
   showPanel("side", true);
-  for (const [tab, panel] of [["console", "output"], ["docs", "docs"], ["code", "made-code"]]) {
+  for (const [tab, panel] of [["console", "output"], ["flight", "flight"], ["docs", "docs"], ["code", "made-code"]]) {
     $("tab-" + tab).setAttribute("aria-selected", tab === name);
     $(panel).hidden = tab !== name;
   }
-  $("languages").hidden = name === "console";
+  if (name === "flight") {
+    $("output").hidden = false; // the output and errors stay visible below the drone
+    flight.open();
+  }
+  $("languages").hidden = name === "console" || name === "flight";
   madeCode?.refresh();
 }
 
@@ -136,6 +152,7 @@ function setLanguage(language) {
   if (isBlocks() && blocks.ready) showBlocks(); // the blocks change their language too
 }
 $("tab-console").addEventListener("click", () => showTab("console"));
+$("tab-flight").addEventListener("click", () => showTab("flight"));
 $("tab-docs").addEventListener("click", () => showTab("docs"));
 $("tab-code").addEventListener("click", () => showTab("code"));
 $("languages").addEventListener("click", (e) => { if (e.target.dataset.language) setLanguage(e.target.dataset.language); });
@@ -153,7 +170,7 @@ function print(text, kind = "") {
 }
 const info = (text) => print(text + "\n", "info");
 function fail(text) {
-  showTab("console"); // errors must not stay hidden behind the documentation
+  if ($("output").hidden || $("side-panel").hidden) showTab("console"); // errors must not stay hidden behind the documentation
   print(text + "\n", "error");
 }
 
@@ -163,6 +180,7 @@ function refresh() {
   $("connect").disabled = runner.running;
   $("run").disabled = !runner.ready || !connected || runner.running || (isBlocks() && !blocks.ready);
   $("land").disabled = $("stop").disabled = !connected;
+  $("flight-reset").disabled = runner.running;
   $("python").textContent = runner.running ? "Programm töötab" : runner.ready ? "Python valmis" : "Python laadib...";
   $("battery").textContent = connected && link.state ? `Aku ${link.state.battery}%` : "";
 }
@@ -201,7 +219,7 @@ async function connect() {
   }
   let port;
   try {
-    port = simulated ? new SimulatedPort() : await navigator.serial.requestPort({ filters: USB_FILTERS });
+    port = simulated ? new SimulatedPort(model) : await navigator.serial.requestPort({ filters: USB_FILTERS });
   } catch (error) {
     if (error.name !== "NotFoundError") fail(`Pulti ei saanud valida: ${error.message}`);
     return; // NotFoundError: the user closed the dialog
@@ -231,7 +249,8 @@ async function connect() {
 function run() {
   if ($("run").disabled) return;
   $("output").replaceChildren();
-  showTab("console");
+  model?.clearPath();
+  showTab(simulated ? "flight" : "console");
   link.cancelSequence();
   programSentData = false;
   runner.run(getCode());
@@ -265,7 +284,7 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("pagehide", () => { if (runner.running || link?.airborne) link.land(); });
 
-const app = { runner, connect, blocks, get link() { return link; }, port: null, setCode: (code) => { editor ? editor.setValue(code) : textarea.value = code; }, getCode };
+const app = { runner, connect, blocks, flight, get link() { return link; }, port: null, setCode: (code) => { editor ? editor.setValue(code) : textarea.value = code; }, getCode };
 if (simulated) {
   window.app = app; // for the automated tests
   $("simulated").hidden = false;

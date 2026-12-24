@@ -139,7 +139,7 @@ export class DroneView {
   }
 }
 
-// White lines of a sports hall floor with a landing pad in the middle. Returns the shadow of the drone.
+// The landing pad. Returns the shadow of the drone.
 function addFloor(THREE, scene) {
   const flat = (geometry, color, opacity, y) => {
     const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ color, opacity, transparent: true, depthWrite: false }));
@@ -148,13 +148,8 @@ function addFloor(THREE, scene) {
     scene.add(mesh);
     return mesh;
   };
-  const line = (width, depth, x, z) => {
-    const mesh = flat(new THREE.PlaneGeometry(width, depth), 0xffffff, 0.3, 0);
-    mesh.position.set(x, 0, z);
-  };
   flat(new THREE.CircleGeometry(0.125, 64), 0x0f3f75, 0.55, 0.001);
   flat(new THREE.RingGeometry(0.125, 0.13, 96), 0xffffff, 0.95, 0.002);
   flat(new THREE.RingGeometry(0.18, 0.183, 128), 0xffffff, 0.3, 0);
-  line(8, 0.006, 0, -0.5);
   return flat(new THREE.CircleGeometry(0.085, 48), 0x061d38, 0.34, 0.003);
 }

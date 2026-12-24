@@ -1,4 +1,4 @@
-# cdrone
+# CoDrone EDU labor (cdrone)
 
 A web page for programming a CoDrone EDU drone in Python. The controller is connected
 to the user's computer by USB. The page consists of static files only.

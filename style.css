@@ -3,7 +3,7 @@
 body { --display: Bahnschrift, "DIN Alternate", "Roboto Condensed", system-ui, sans-serif; margin: 0; height: 100vh; display: flex; flex-direction: column; font: 16px/1.4 system-ui, sans-serif; color: #1d2733; background: #f3f5f7; }
 header, .toolbar, footer { display: flex; align-items: center; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
 .toolbar { min-height: 62px; padding-block: 6px; } /* the page must not move when Land and Stop appear */
-h1 { font-size: 1.15rem; margin: 0 auto 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+h1 { font: 700 1.5rem/1 var(--display); margin: 0 auto 0 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
 nav { display: flex; gap: 4px; }
 nav a { padding: 7px 12px; border-radius: 6px; color: #1f4e79; }
 nav a[aria-current=page] { background: #1f4e79; color: #fff; text-decoration: none; }
@@ -41,34 +41,38 @@ body.home { --floor: #17569b; background: var(--floor); }
 #home :focus-visible { outline-color: #ffb000; }
 .stage { position: relative; flex: 1 0 auto; min-height: 500px; padding: 56px 32px 24px; display: grid; grid-template-columns: 1fr minmax(300px, 1.5fr) 1fr; align-items: center; gap: 24px; background: var(--floor); color: #fff; }
 .stage > * { position: relative; }
-.stage p { margin: 0; }
 #drone-view { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 90px); mask-image: linear-gradient(transparent, #000 90px); }
 #drone-view canvas { position: absolute; inset: 0; } /* must not stretch the box when the window gets narrower */
-.pitch h2 { margin: 0 0 14px; font: 700 clamp(1.9rem, 3.4vw, 3.2rem)/1.05 var(--display); max-width: 9em; text-wrap: balance; }
-.pitch p { max-width: 24em; }
-.pad { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-.pad p { min-height: 4.2em; max-width: 24em; }
+.pad { align-self: stretch; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+.pad h2 { margin: 0; font: 700 clamp(1.5rem, 2.4vw, 2.1rem)/1.2 var(--display); }
+.pad h2 span { display: block; text-wrap: balance; }
+.pad a { color: #fff; text-underline-offset: 4px; }
 #drone-place { flex: 1; align-self: stretch; min-height: 280px; display: grid; place-items: center; cursor: grab; touch-action: pan-y; }
 #drone-place svg { width: 180px; height: 180px; fill: none; stroke: #fff; stroke-width: 1; stroke-linecap: round; }
 #home-connect { padding: 14px 28px; border: 0; border-radius: 999px; color: var(--floor); font: 700 1.2rem var(--display); }
 #home-connect:hover:enabled { background: #dcebfb; }
 #home-connect.on { background: #0f3f75; color: #fff; }
-#drone-numbers { justify-self: end; margin: 0; display: grid; gap: 14px; text-align: right; }
-#drone-numbers dd { margin: 0; font: 700 2rem/1 var(--display); font-variant-numeric: tabular-nums; }
+#drone-numbers { justify-self: start; width: 190px; margin: 0; display: grid; gap: 10px; text-align: center; }
+#drone-numbers div { padding: 8px 12px 10px; border: 1px solid #7ea6d3; border-radius: 10px; background: #0f3f7566; }
 #drone-numbers dt { font-size: .95rem; }
+#drone-numbers dd { margin: 0; font: 700 1.7rem/1.1 var(--display); font-variant-numeric: tabular-nums; }
 #home-message { margin: 0; padding: 14px 32px; background: #fff; color: #a81c13; white-space: pre-line; }
 #home-message:empty { display: none; }
 
-.ways { flex: none; display: grid; grid-template-columns: 1fr 1fr; }
-.ways > button { border: 0; border-radius: 0; padding: 28px 32px; gap: 24px; align-items: center; justify-content: space-between; text-align: left; overflow: hidden; }
+/* Cards with a thick lower edge that sink when pressed, so that they look like buttons. */
+.ways { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 8px 32px 30px; background: var(--floor); }
+.ways > button { --edge: #a9c0da; border: 0; border-radius: 16px; padding: 24px 28px; gap: 24px; align-items: center; justify-content: space-between; text-align: left; box-shadow: 0 7px 0 var(--edge); transition: transform .15s, box-shadow .15s; }
+.ways > button:hover { transform: translateY(-5px); box-shadow: 0 12px 0 var(--edge); }
+.ways > button:active { transform: translateY(6px); box-shadow: 0 1px 0 var(--edge); }
 #choose-blocks { background: #fff; }
-#choose-python { background: #17202a; color: #e8edf2; }
-.way { display: grid; gap: 6px; }
-.way strong { font: 700 clamp(1.7rem, 3vw, 2.7rem)/1 var(--display); }
-.ways > button:hover strong, .ways > button:focus-visible strong { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
-.ways > button:focus-visible { outline-offset: -5px; }
-.sample { flex: none; transition: transform .25s; }
-.ways > button:hover .sample { transform: translateY(-6px); }
+#choose-python { --edge: #05080b; background: #17202a; color: #e8edf2; }
+.way { display: grid; justify-items: start; gap: 6px; }
+.way strong { font: 700 clamp(1.7rem, 3vw, 2.5rem)/1 var(--display); }
+.go { margin-top: 10px; padding: 11px 22px; border-radius: 99px; background: var(--floor); color: #fff; font: 700 1.1rem var(--display); white-space: nowrap; }
+.go::after { content: "→"; display: inline-block; margin-left: 10px; transition: transform .15s; }
+.ways > button:hover .go::after { transform: translateX(5px); }
+#choose-python .go { background: #ffcf66; color: #17202a; }
+.sample { flex: none; }
 code.sample { white-space: pre; font: 15px/1.75 Consolas, monospace; }
 .sample b { font-weight: 400; color: #8fc7ff; }
 .sample em { font-style: normal; color: #ff9d94; }
@@ -88,25 +92,27 @@ span.sample { display: grid; justify-items: start; font-size: 14px; color: #fff;
 .in .b:last-child::after { display: none; }
 /* On a laptop both ways to program must be visible without scrolling. */
 @media (max-height: 820px) and (min-width: 901px) {
-  .stage { min-height: 320px; padding: 16px 32px 12px; }
-  #drone-place { min-height: 190px; }
-  .pad { gap: 10px; }
-  .pad p { min-height: 1.4em; max-width: none; white-space: nowrap; }
-  #home-connect { padding: 10px 24px; }
-  #drone-numbers { grid-template-columns: auto auto; gap: 12px 28px; }
-  .ways > button { padding-block: 16px; }
-  .sample { zoom: .9; }
+  .stage { min-height: 310px; padding: 12px 32px; }
+  #drone-place { min-height: 170px; }
+  .pad { gap: 8px; }
+  .pad h2 { font-size: 1.5rem; white-space: nowrap; }
+  .pad h2 span { display: inline; }
+  #home-connect { padding: 9px 24px; }
+  #drone-numbers { grid-template-columns: 1fr 1fr; width: 270px; }
+  .ways { padding-bottom: 22px; }
+  .ways > button { padding-block: 14px; }
+  .sample { zoom: .82; }
 }
 @media (max-width: 900px) {
-  .stage { grid-template-columns: 1fr; padding: 56px 16px 20px; gap: 16px; }
+  .stage { grid-template-columns: 1fr; padding: 76px 16px 20px; gap: 16px; }
   #home, .stage { flex-basis: auto; }
-  .pitch { text-align: center; }
-  .pitch h2, .pitch p { margin-inline: auto; }
-  #drone-numbers { justify-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 28px; text-align: center; }
+  .pad { order: -1; }
+  #drone-numbers { justify-self: stretch; width: auto; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .ways { padding: 8px 16px 26px; }
   .ways > button { flex-direction: column; align-items: flex-start; justify-content: flex-start; padding: 24px 16px; }
 }
 @media (max-width: 640px) { .ways { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .sample, .safety button svg { transition: none; } .safety { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ways > button, .go::after, .safety button svg { transition: none; } .safety { animation: none; } }
 
 main > .panel { flex: 3 1 0; min-width: 0; }
 main > #files-panel { flex: 0 0 220px; }

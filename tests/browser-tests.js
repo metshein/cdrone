@@ -496,7 +496,8 @@ test("a block program flies, is saved and becomes a Python program", async () =>
   app().port.received.length = 0;
   el("run").click();
   await finished(40000);
-  assert(commands().includes(TAKEOFF) && commands().includes(LAND) && !commands().includes(STOP) && output().includes("Programm lõppes."), output());
+  assert(commands().includes(TAKEOFF) && commands().includes(LAND) && !commands().includes(STOP), commands().join(" "));
+  await until(() => output().includes("Programm lõppes."), "message after the program", 2000);
 
   const home = [editorBlocks().scrollX, editorBlocks().scrollY];
   editorBlocks().scroll(home[0] - 200, home[1] - 100);
@@ -629,13 +630,13 @@ test("the front page shows the drone, opens programs and connects again after a 
   }
 
   await load(() => { page.src = "../index.html"; });
-  assert(!get("home").hidden && get("editor").hidden && get("drone-status").textContent === "Droon ei ole ühendatud.", "wrong start");
+  assert(!get("home").hidden && get("editor").hidden && get("drone-status").textContent === "Tere tulemast!" && get("skip").offsetWidth, "wrong start");
   assert(!port && get("drone-battery").textContent === "–" && get("home-connect").offsetWidth, "numbers or connect button");
   await wait(() => get("drone-view").querySelector("canvas"), "3D drone");
   get("home-connect").click();
   await wait(() => get("drone-time").textContent === "12 min", "drone numbers");
-  const numbers = ["battery", "takeoffs", "landings", "accidents"].map((name) => get("drone-" + name).textContent).join();
-  assert(numbers === "87%,12,11,1" && get("drone-status").textContent === "Droon on ühendatud.", numbers);
+  const numbers = ["battery", "code", "takeoffs", "landings", "accidents"].map((name) => get("drone-" + name).textContent).join();
+  assert(numbers === "87%,A37B,12,11,1" && get("drone-status").textContent === "Droon on valmis!" && get("skip").hidden, numbers);
   assert(get("land").offsetWidth && get("stop").offsetWidth, "Land and Stop are not visible");
 
   get("choose-blocks").click();

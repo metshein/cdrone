@@ -1,7 +1,7 @@
 // Packet tests. The expected bytes were produced by codrone-edu 2.11 itself.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { packets, buildPacket, PacketParser, parseCounts, parseState } from "../js/packet.js";
+import { packets, buildPacket, PacketParser, parseCounts, parseDroneCode, parseState } from "../js/packet.js";
 
 const hex = (bytes) => Buffer.from(bytes).toString("hex");
 
@@ -27,4 +27,14 @@ test("the counts of the drone are read in the order of the library", () => {
   const data = [...Buffer.from("100e0000f20200000c000b000100", "hex")];
   assert.deepEqual(parseCounts({ type: 0x50, data }), { flightTime: 754, takeoffs: 12, landings: 11, accidents: 1 });
   assert.equal(parseCounts({ type: 0x50, data: data.slice(1) }), null);
+});
+
+test("drones with different addresses get different codes", () => {
+  const code = (data, from = 0x10) => parseDroneCode({ type: 0x06, from, data });
+  const first = [1, 2, 3, ...Array(13).fill(0)];
+  assert.match(code(first), /^[0-9A-F]{4}$/);
+  assert.equal(code(first), code([...first]));
+  assert.notEqual(code(first), code([1, 2, 4, ...Array(13).fill(0)]));
+  assert.equal(code(first, 0x20), null); // the address of the controller
+  assert.equal(code(Array(16).fill(0)), null);
 });

@@ -1,6 +1,6 @@
 // Page logic: connects the editor, the buttons, the Python runner and the controller.
 import { ControllerLink } from "./link.js";
-import { packets } from "./packet.js";
+import { Flight, packets } from "./packet.js";
 import { PythonRunner } from "./runner.js";
 import { SimulatedPort } from "./simulator.js";
 import { FlightModel } from "./flight-model.js";
@@ -243,10 +243,16 @@ function showDrone() {
   const connected = Boolean(link?.connected);
   const active = Boolean(link?.answering);
   droneView.active = active;
-  $("drone-status").textContent = active ? "Droon on ühendatud." : connected ? "Droon ei vasta." : "Droon ei ole ühendatud.";
-  $("drone-hint").textContent = active ? "Vali all, kuidas seda programmeerid." : connected ? "Pult on ühendatud. Lülita droon sisse ja oota, kuni puldi ekraanil on LINK."
-    : "Ühenda pult USB-kaabliga arvutiga, lülita droon sisse ja vajuta nuppu.";
+  const [status, hint] = active ? ["Droon on valmis!", "Vali, kuidas soovid programmeerida."]
+    : connected ? ["Pult on ühendatud.", "Lülita droon sisse ja oota, kuni puldi ekraanil on LINK."]
+    : ["Tere tulemast!", "Ühenda oma CoDrone EDU pult arvutiga."];
+  if ($("drone-status").textContent !== status) { // the same text again would be read aloud again
+    $("drone-status").textContent = status;
+    $("drone-hint").textContent = hint;
+  }
+  $("skip").hidden = connected;
   const { counts, state } = active ? link : {};
+  $("drone-code").textContent = (active && link.code) || "–";
   $("drone-battery").textContent = state ? `${state.battery}%` : "–";
   $("drone-time").textContent = !counts ? "–" : counts.flightTime < 60 ? `${counts.flightTime} s` : `${Math.floor(counts.flightTime / 60)} min`;
   for (const name of ["takeoffs", "landings", "accidents"]) $("drone-" + name).textContent = counts?.[name] ?? "–";
@@ -255,10 +261,15 @@ function showDrone() {
 // Only on the front page and never during a program, which has the connection for itself.
 async function askDrone() {
   if (!atHome() || !link?.connected || runner.running) return;
-  await link.write(packets.requestState());
-  await link.write(packets.requestCounts());
+  // The state is asked last, because its answer updates the page.
+  for (const kind of ["requestAddress", "requestCounts", "requestState"]) await link?.write(packets[kind]());
 }
-setInterval(() => { askDrone(); if (atHome()) showDrone(); }, ASK_INTERVAL);
+setInterval(() => {
+  askDrone();
+  if (atHome()) showDrone();
+  if (runner.running) return;
+  for (const l of openLinks()) if (l.airborne) l.write(packets.requestState()); // to notice that it has landed
+}, ASK_INTERVAL);
 addEventListener("hashchange", showView);
 for (const [id, extension] of [["choose-blocks", BLOCKS], ["choose-python", PYTHON]]) {
   $(id).addEventListener("click", () => {
@@ -398,7 +409,7 @@ function startProgram(simulating) {
 runner.addEventListener("ready", refresh);
 runner.addEventListener("output", (e) => print(e.detail));
 runner.addEventListener("failed", (e) => fail(`Pythoni laadimine ebaõnnestus: ${e.detail}`));
-runner.addEventListener("done", (e) => {
+runner.addEventListener("done", async (e) => {
   refresh();
   if (e.detail) {
     fail(e.detail);
@@ -407,7 +418,11 @@ runner.addEventListener("done", (e) => {
     info("Programmis tekkis viga, saadan maandumiskäsu.");
     target?.land();
   } else {
-    info(target?.airborne ? "Programm lõppes. Droon võib olla veel õhus, vajuta Maandu." : "Programm lõppes.");
+    await target?.write(packets.requestState()); // the last known state is from the time before landing
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    if (runner.running) return; // the next program has cleared the console
+    const flying = target?.airborne && target.state.flight !== Flight.Landing;
+    info(flying ? "Programm lõppes. Droon võib olla veel õhus, vajuta Maandu." : "Programm lõppes.");
   }
 });
 

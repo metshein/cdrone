@@ -91,7 +91,7 @@ export class DroneView {
       last = now;
       if (this.#changed) {
         drone.setGrey(!this.#active);
-        drone.setLight(0, this.#active ? 0.7 : 0.5, this.#active ? 1 : 0.5);
+        drone.setLight(...(this.#active ? [0, 0.7, 1] : [0.5, 0.5, 0.5]));
         this.#changed = false;
       }
       if (!this.still) {

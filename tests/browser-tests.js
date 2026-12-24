@@ -575,7 +575,7 @@ test("a program is tried in the simulator while the controller stays connected",
   const port = new SimulatedPort(); // stands for the real controller and drone
   Object.defineProperty(page.contentWindow.navigator, "serial", { value: { requestPort: async () => port }, configurable: true });
   const flown = () => port.received.filter((p) => p.type === 0x11 || p.type === 0x10).length;
-  const simulating = () => page.contentDocument.body.classList.contains("simulated") && !get("simulated").hidden && !get("tab-flight").hidden;
+  const simulating = () => !get("flight").hidden && text().includes("Simulatsioon: päris droon ei liigu.");
   const loaded3d = () => page.contentWindow.performance.getEntriesByType("resource").some((e) => e.name.includes("/three"));
   page.contentDocument.querySelector(".CodeMirror").CodeMirror.setValue(IMPORT + "drone = Drone()\ndrone.pair()\ndrone.takeoff()\nprint('UP', drone.get_height())");
 
@@ -586,7 +586,8 @@ test("a program is tried in the simulator while the controller stays connected",
   const before = flown();
   get("simulate").click();
   await wait(() => /UP \d/.test(text()), "simulated flight");
-  assert(simulating() && loaded3d() && get("battery").textContent === "", "it does not look like a simulator");
+  assert(simulating() && loaded3d(), "the simulated flight is not shown");
+  assert(get("battery").textContent === "Aku 87%" && get("simulated").hidden, "the page around the flight changed");
   assert(flown() === before && port.flight === 0x10, "the program reached the real drone");
   get("land").click();
   await wait(() => port.commands.some((c) => c.join() === LAND), "Land reaches the real drone too", 1000);
@@ -594,7 +595,7 @@ test("a program is tried in the simulator while the controller stays connected",
   await wait(() => !get("run").disabled, "Run", 60000);
   get("run").click();
   await wait(() => port.commands.some((c) => c.join() === TAKEOFF), "real flight");
-  assert(!simulating() && get("flight").hidden, "a real flight looks like a simulator");
+  assert(!simulating() && get("flight").hidden && get("tab-flight").disabled, "a real flight looks like a simulation");
   await wait(() => text().includes("Droon võib olla veel õhus"), "end of the real flight");
   get("simulate").click();
   await wait(() => text().includes("Päris droon on õhus"), "refusal", 2000);

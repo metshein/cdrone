@@ -186,10 +186,6 @@ const openLinks = () => [link, simulation].filter((l) => l?.connected);
 // Chooses the drone that the program uses. Never called while a program is running.
 function use(next) {
   target = next;
-  const simulating = simulated || (next !== null && next === simulation);
-  document.body.classList.toggle("simulated", simulating);
-  $("simulated").hidden = $("tab-flight").hidden = !simulating;
-  if (!simulating && !$("flight").hidden) showTab("console");
   runner.connectionChanged();
   refresh();
 }
@@ -202,8 +198,9 @@ function refresh() {
   $("simulate").disabled = !canStart();
   $("land").disabled = $("stop").disabled = !openLinks().length;
   $("flight-reset").disabled = runner.running;
+  $("tab-flight").disabled = !simulated && target === link && (runner.running || Boolean(link?.airborne)); // a real flight is not drawn
   $("python").textContent = runner.running ? "Programm töötab" : runner.ready ? "Python valmis" : "Python laadib...";
-  $("battery").textContent = connected && link.state && target === link ? `Aku ${link.state.battery}%` : "";
+  $("battery").textContent = connected && link.state ? `Aku ${link.state.battery}%` : "";
   showDrone();
 }
 
@@ -344,7 +341,7 @@ async function openPort(port) {
   });
   await next.open();
   link = next;
-  sessionStorage.setItem(CONNECTED_KEY, "1");
+  if (!simulated) sessionStorage.setItem(CONNECTED_KEY, "1");
   $("home-message").textContent = "";
   app.port = port;
   use(link);
@@ -355,7 +352,7 @@ async function openPort(port) {
 function run() {
   if ($("run").disabled) return;
   use(link);
-  startProgram();
+  startProgram(simulated);
 }
 
 // Runs the program with the simulated drone. The controller stays connected, but the program cannot reach it.
@@ -378,13 +375,14 @@ async function simulate() {
   model.reset(); // every try begins from the same place
   simulation.write(packets.requestState());
   use(simulation);
-  startProgram();
+  startProgram(true);
 }
 
-function startProgram() {
+function startProgram(simulating) {
   $("output").replaceChildren();
   model.clearPath();
-  showTab($("tab-flight").hidden ? "console" : "flight");
+  showTab(simulating ? "flight" : "console");
+  if (simulating) info("Simulatsioon: päris droon ei liigu.");
   target.cancelSequence();
   programSentData = false;
   runner.run(getCode());
@@ -420,7 +418,10 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("pagehide", () => { if ((runner.running && target === link) || link?.airborne) link.land(); });
 
 const app = { runner, connect, blocks, flight, get link() { return link; }, port: null, setCode: (code) => { editor ? editor.setValue(code) : textarea.value = code; }, getCode };
-if (simulated) window.app = app; // for the automated tests
+if (simulated) {
+  window.app = app; // for the automated tests
+  $("simulated").hidden = false;
+}
 use(null);
 
 showView();

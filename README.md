@@ -18,7 +18,8 @@ to the user's computer by USB. The page consists of static files only.
     npm start
 
 Open http://localhost:8080/. The button "Proovi simulaatoris" runs the program with a simulated drone, also when
-no controller is connected or the browser has no Web Serial. With http://localhost:8080/?sim the whole page is a
+no controller is connected or the browser has no Web Serial. The flight is shown in the "Lend" tab, the rest of the
+page stays the same. With http://localhost:8080/?sim the whole page is a
 simulator; the automated tests use it.
 
 ## Tests
@@ -52,7 +53,7 @@ The server must send `.js` files as `text/javascript`.
   when a block program is opened. Block programs are JSON files ending in `.plokid`.
 - `js/simulator.js` is the simulated controller. It turns packets into calls of `js/flight-model.js`,
   which calculates the movement and the sensor values and knows nothing about drawing.
-- `js/flight-view.js` draws the simulated flight in the "Lend" tab, only in the simulator. `js/drone-model.js` is
+- `js/flight-view.js` draws the simulated flight in the "Lend" tab, never a real flight. `js/drone-model.js` is
   our own drone model, separate so that other pages can use it. [Three.js](https://github.com/mrdoob/three.js)
   0.185.1 (MIT) is downloaded from jsDelivr when the front page or the tab is first opened. Its addresses and checksums are in the
   import map of `index.html`; change all of them together. 0.185 is the last version with minified files.

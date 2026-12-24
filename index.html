@@ -44,6 +44,10 @@
   </svg>
   <header>
     <h1>CoDrone EDU programmeerimine</h1>
+    <nav aria-label="Lehe osad">
+      <a href="#avaleht">Avaleht</a>
+      <a href="#programm">Programmeerimine</a>
+    </nav>
     <span id="simulated" hidden>Simulaator, päris drooni ei juhita</span>
     <span id="battery"></span>
     <span id="python" role="status"></span>
@@ -57,7 +61,30 @@
       <button id="stop" disabled title="Seiskab mootorid kohe, droon kukub alla"><svg><use href="#i-stop"/></svg>Stop</button>
     </span>
   </div>
-  <main>
+  <main id="home" hidden>
+    <section class="drone">
+      <div id="drone-view"><svg class="picture" aria-hidden="true"><use href="#i-flight"/></svg></div>
+      <div id="drone-info">
+        <h2 id="drone-status" role="status"></h2>
+        <p id="drone-hint"></p>
+        <dl id="drone-numbers" hidden>
+          <div><dt>Aku</dt><dd id="drone-battery"></dd></div>
+          <div><dt>Lennuaeg kokku</dt><dd id="drone-time"></dd></div>
+          <div><dt>Õhkutõuse</dt><dd id="drone-takeoffs"></dd></div>
+          <div><dt>Maandumisi</dt><dd id="drone-landings"></dd></div>
+          <div><dt>Õnnetusi</dt><dd id="drone-accidents"></dd></div>
+        </dl>
+        <p id="home-message" role="alert"></p>
+      </div>
+    </section>
+    <h2>Kuidas soovid programmeerida?</h2>
+    <div class="choices">
+      <button id="choose-blocks"><strong>Plokid</strong><span>Lohista käsud hiirega kokku. Sobib alustamiseks.</span></button>
+      <button id="choose-python"><strong>Python</strong><span>Kirjuta programm ise päris koodina.</span></button>
+    </div>
+    <p>Drooni ei ole vaja kohe ühendada. Programmi saad enne lendamist simulaatoris läbi proovida.</p>
+  </main>
+  <main id="editor" hidden>
     <section class="panel" id="files-panel" aria-label="Programmid">
       <div class="bar" id="file-bar">
         <button id="file-new-blocks" title="Uus plokiprogramm" aria-label="Uus plokiprogramm"><svg><use href="#i-new"/></svg>Plokid</button>

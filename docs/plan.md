@@ -8,7 +8,8 @@ Page text is in Estonian, code and documentation in English.
 - [ ] Try the page with a real controller and drone: battery, short flight, Land, Stop.
 - [ ] Run the program below with two drones, and again after restarting them. Are the numbers different and permanent?
 - [ ] Merge pull request 1.
-- [ ] Ask Robolink about using the `codrone-edu` library (it states no licence), resale, and use of the name and pictures.
+- [x] Ask Robolink about using the `codrone-edu` library (it states no licence). They agreed in a conversation in December 2026.
+- [ ] Get the agreement in writing. Ask about resale and use of the name and pictures too.
 
 ```python
 from codrone_edu.drone import *
@@ -38,6 +39,9 @@ Built, see "The simulated flight" in the README. Compare it with a real drone wh
 - Later: obstacles and rings for exercises.
 
 ## 3. Front page
+
+Built, except the drone's name (part 5) and the link to the lessons (part 4). Check with a real controller how
+long the browser remembers the permission.
 
 - The 3D drone is grey until the controller is connected. Then it becomes active and shows name, battery, flight time and counts.
 - Choices: blocks, Python, lessons and exercises.

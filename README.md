@@ -39,6 +39,10 @@ The server must send `.js` files as `text/javascript`.
   website's cookies and logged-in sessions.
 - `js/app.js` connects a program to one drone at a time, the real or the simulated one. Land and Stop always
   reach the real drone too. A simulation does not start while the real drone is in the air.
+- The front page and the editor are two views of `index.html` (`#avaleht` and `#programm`), so that the connection and
+  Python stay loaded. After a reload the page connects again by itself, if the same tab was connected.
+- `js/drone-view.js` draws the drone of the front page. It is grey until the drone answers. Nothing is drawn while a
+  program runs or the drone is in the air. A slow computer gets a still picture.
 - `py/shim.py` replaces the library's serial port, receive thread and sleep in memory.
 - `js/files.js` keeps the programs in the browser (localStorage), `js/file-bar.js` is the file panel.
 - `js/docs.js` is the beginner guide and `js/reference.js` the complete command reference, both in
@@ -50,7 +54,7 @@ The server must send `.js` files as `text/javascript`.
   which calculates the movement and the sensor values and knows nothing about drawing.
 - `js/flight-view.js` draws the simulated flight in the "Lend" tab, only in the simulator. `js/drone-model.js` is
   our own drone model, separate so that other pages can use it. [Three.js](https://github.com/mrdoob/three.js)
-  0.185.1 (MIT) is downloaded from jsDelivr when the tab is first opened. Its addresses and checksums are in the
+  0.185.1 (MIT) is downloaded from jsDelivr when the front page or the tab is first opened. Its addresses and checksums are in the
   import map of `index.html`; change all of them together. 0.185 is the last version with minified files.
   If the 3D view fails, programs still run and the tab says so.
 

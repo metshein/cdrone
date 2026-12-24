@@ -7,7 +7,8 @@ const MAX_SIZE = 200000; // characters; localStorage is small
 const NEW_PYTHON = "from codrone_edu.drone import *\n\ndrone = Drone()\ndrone.pair()\n\n\ndrone.close()\n";
 const $ = (id) => document.getElementById(id);
 
-// showFile shows the current program in the editor. Returns a function that adds a program and opens it.
+// showFile shows the current program in the editor. Returns functions that add a program
+// and that open a program of the given kind, for the front page.
 export function setUpFileBar(store, showFile, fail) {
   const { ask, close } = setUpQuestion($("file-form"), {
     onOpen: () => { $("file-bar").hidden = true; },
@@ -102,9 +103,24 @@ export function setUpFileBar(store, showFile, fail) {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
 
-  refresh();
-  return (name, content) => {
+  function add(name, content) {
     store.add(name, content);
     select();
-  };
+  }
+
+  // Opens the current program if it is of this kind, otherwise the first one, or makes a new one.
+  // Returns false if the current program was right already, so that its undo history stays.
+  function openKind(extension) {
+    if (extensionOf(store.current) === extension) return false;
+    const name = store.names().find((n) => extensionOf(n) === extension);
+    if (name) {
+      store.current = name;
+      select();
+    } else if (extension === BLOCKS) add("Plokid 1" + BLOCKS, EXAMPLE_BLOCKS);
+    else add("Programm 1" + PYTHON, NEW_PYTHON);
+    return true;
+  }
+
+  refresh();
+  return { add, openKind };
 }

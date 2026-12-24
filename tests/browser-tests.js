@@ -564,7 +564,7 @@ test("side panels close and open, and Run and errors open the console", async ()
 
 test("a program is tried in the simulator while the controller stays connected", async () => {
   const page = document.createElement("iframe");
-  page.src = "../index.html";
+  page.src = "../index.html#programm";
   page.width = 1000;
   page.height = 600;
   document.body.append(page);
@@ -599,6 +599,61 @@ test("a program is tried in the simulator while the controller stays connected",
   get("simulate").click();
   await wait(() => text().includes("Päris droon on õhus"), "refusal", 2000);
   assert(!simulating(), "the simulator started while the real drone was in the air");
+  page.remove();
+});
+
+test("the front page shows the drone, opens programs and connects again after a reload", async () => {
+  const page = document.createElement("iframe");
+  page.width = 1000;
+  page.height = 600;
+  document.body.append(page);
+  const get = (id) => page.contentDocument.getElementById(id);
+  const wait = (check, what, ms = 15000) => until(check, `${what}: ${get("drone-status")?.textContent}`, ms);
+  let port; // stands for the real controller
+  const plugIn = async () => {
+    port = new SimulatedPort();
+    port.getInfo = () => ({ usbVendorId: 1155 });
+    return port;
+  };
+  const serial = { requestPort: plugIn, getPorts: async () => [await plugIn()] };
+  // Loads the page and replaces its serial interface before its scripts run.
+  async function load(begin) {
+    const old = page.contentDocument;
+    const loaded = new Promise((resolve) => { page.onload = resolve; });
+    begin();
+    while (page.contentDocument === old || page.contentWindow.location.href === "about:blank") await sleep(1);
+    Object.defineProperty(page.contentWindow.navigator, "serial", { value: serial, configurable: true });
+    await loaded;
+  }
+
+  await load(() => { page.src = "../index.html"; });
+  assert(!get("home").hidden && get("editor").hidden && get("drone-status").textContent === "Droon ei ole ühendatud", "wrong start");
+  assert(!port && get("drone-numbers").hidden && get("land").offsetWidth && get("stop").offsetWidth, "numbers or safety buttons");
+  await wait(() => get("drone-view").querySelector("canvas"), "3D drone");
+  get("connect").click();
+  await wait(() => get("drone-time").textContent === "12 min", "drone numbers");
+  const numbers = ["battery", "takeoffs", "landings", "accidents"].map((name) => get("drone-" + name).textContent).join();
+  assert(numbers === "87%,12,11,1" && get("drone-status").textContent === "Droon on ühendatud", numbers);
+
+  get("choose-blocks").click();
+  await wait(() => get("blocks").querySelector(".blocklySvg"), "blocks", 30000);
+  assert(get("home").hidden && get("file-title").textContent.endsWith(".plokid"), "the block editor is not open");
+  assert(get("battery").textContent === "Aku 87%", "the connection was lost");
+  const before = port;
+  await load(() => page.contentWindow.location.reload());
+  await wait(() => get("battery").textContent === "Aku 87%", "connection after a reload");
+  assert(port !== before && !get("editor").hidden, "the editor is not open after a reload");
+
+  page.contentWindow.location.hash = "avaleht";
+  await wait(() => !get("home").hidden, "front page");
+  get("choose-python").click();
+  await wait(() => get("file-title").textContent.endsWith(".py") && get("blocks").hidden, "Python editor");
+  get("connect").click();
+  await wait(() => get("connect").textContent.includes("Ühenda pult"), "disconnection");
+  port = null;
+  await load(() => page.contentWindow.location.reload());
+  await sleep(200);
+  assert(!port, "connected by itself after the user disconnected");
   page.remove();
 });
 

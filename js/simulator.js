@@ -17,6 +17,7 @@ const START_TIME = 500; // ms
 export class SimulatedPort {
   received = []; // every valid packet: { time, type, from, to, data }
   battery = 87;
+  counts = { flightTime: 754, takeoffs: 12, landings: 11, accidents: 1 }; // do not change
   #lastMove = { bytes: "", time: -Infinity };
   #parser = new PacketParser();
   #controller;
@@ -102,6 +103,10 @@ export class SimulatedPort {
     if (type === Type.State) {
       const movement = model.moving || this.#starting ? 3 : 2;
       this.#send(type, [0x12, model.flight, 0x11, movement, model.headless ? 1 : 2, model.speedLevel, 0x01, this.battery]);
+    }
+    if (type === Type.Count) {
+      const { flightTime, takeoffs, landings, accidents } = this.counts;
+      this.#send(type, [...new Uint8Array(new Uint32Array([3600, flightTime]).buffer), ...int16([takeoffs, landings, accidents])]);
     }
     // The tilt angles stay 0, because their signs are not documented.
     if (type === Type.Motion) this.#send(type, int16([0, 0, 98, 0, 0, 0, 0, 0, Math.round(model.relativeHeading)]));

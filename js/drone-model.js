@@ -1,6 +1,7 @@
 // Our own simplified quadcopter for Three.js, about 18 cm wide. The nose points along +x and up is +y.
 // The caller passes the library, so that loading this file does not download it.
 const COLORS = { shell: 0xf4f6f8, dark: 0x27323d, front: 0xf28c28, rear: 0x4a5866 };
+const GREY = 0xb4bdc6; // a drone that is not connected
 const ARM = 0.06; // from the centre to a motor, along x and z
 const GUARD = 0.034;
 
@@ -12,7 +13,12 @@ export function createDrone(THREE) {
     parent.add(mesh);
     return mesh;
   };
-  const paint = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
+  const paints = [];
+  const paint = (color) => {
+    const material = new THREE.MeshStandardMaterial({ color, roughness: 0.5 });
+    paints.push([material, color]);
+    return material;
+  };
   const dark = paint(COLORS.dark);
 
   const body = add(new THREE.SphereGeometry(0.036, 32, 20), paint(COLORS.shell), 0, 0, 0);
@@ -50,6 +56,7 @@ export function createDrone(THREE) {
 
   return {
     object: drone,
+    setGrey: (grey) => { for (const [material, color] of paints) material.color.set(grey ? GREY : color); },
     setLight: (r, g, b) => glow.color.setRGB(0.08 + 0.92 * r, 0.08 + 0.92 * g, 0.08 + 0.92 * b, THREE.SRGBColorSpace),
     spin: (seconds) => { for (const p of propellers) p.rotation.y += p.userData.turns * 40 * seconds; },
   };

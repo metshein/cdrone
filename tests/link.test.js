@@ -25,6 +25,18 @@ test("open sets link mode and reads the battery", async () => {
   assert.equal(link.connected, false);
 });
 
+test("the drone counts as switched off when it stops answering", async () => {
+  const { port, link } = await connect();
+  assert.equal(link.answering, true);
+  await link.write(packets.requestCounts());
+  await sleep(10);
+  assert.deepEqual(link.counts, port.counts);
+  const { now } = performance;
+  performance.now = () => now.call(performance) + 6000;
+  try { assert.equal(link.answering, false); } finally { performance.now = now; }
+  await link.close();
+});
+
 test("land repeats until the drone reports landing", async () => {
   const { port, link } = await connect();
   hover(port.model);

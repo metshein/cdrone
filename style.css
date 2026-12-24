@@ -4,6 +4,9 @@ body { margin: 0; height: 100vh; display: flex; flex-direction: column; font: 16
 body.simulated { background: #fbf3d9; } /* the simulator must not be mistaken for the real page */
 header, .toolbar, footer { display: flex; align-items: center; gap: 12px; padding: 10px 16px; flex-wrap: wrap; }
 h1 { font-size: 1.15rem; margin: 0 auto 0 0; }
+nav { display: flex; gap: 4px; }
+nav a { padding: 7px 12px; border-radius: 6px; color: #1f4e79; }
+nav a[aria-current=page] { background: #1f4e79; color: #fff; text-decoration: none; }
 #simulated { background: #ffe9a8; padding: 2px 8px; border-radius: 4px; }
 
 button { display: inline-flex; align-items: center; gap: 8px; font: inherit; padding: 9px 16px; border: 1px solid #8a97a5; border-radius: 6px; background: #fff; color: inherit; cursor: pointer; }
@@ -15,7 +18,26 @@ button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentC
 #land { background: #f2b51d; border-color: #b98605; font-weight: 600; }
 #stop { background: #c0271d; border-color: #c0271d; color: #fff; font-weight: 600; }
 
-main { flex: 1; min-height: 0; display: flex; gap: 12px; padding: 0 16px; }
+main { flex: 1; min-height: 0; padding: 0 16px; }
+#editor { display: flex; gap: 12px; }
+
+#home { overflow: auto; }
+#home > * { max-width: 1000px; margin-left: auto; margin-right: auto; }
+#home h2 { margin-top: 0; font-size: 1.25rem; }
+#home .drone { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; margin-bottom: 20px; }
+#drone-view { flex: 3 1 320px; height: 340px; min-width: 0; display: grid; place-items: center; overflow: hidden; }
+#drone-view canvas { display: block; }
+#drone-view .picture { width: 180px; height: 180px; fill: none; stroke: #8a97a5; stroke-width: 1; stroke-linecap: round; }
+#drone-info { flex: 2 1 280px; }
+#drone-numbers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 0; }
+#drone-numbers dt { font-size: .9rem; color: #4a5866; }
+#drone-numbers dd { margin: 0; font-size: 1.3rem; font-weight: 600; }
+#home-message { color: #a81c13; white-space: pre-line; }
+.choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.choices button { flex-direction: column; align-items: flex-start; gap: 4px; padding: 18px 20px; text-align: left; }
+.choices button:hover { border-color: #1f4e79; background: #eaf0f6; }
+.choices strong { font-size: 1.15rem; color: #1f4e79; }
+
 main > .panel { flex: 3 1 0; min-width: 0; }
 main > #files-panel { flex: 0 0 220px; }
 main > #side-panel { flex-grow: 2.4; }
@@ -66,4 +88,4 @@ main > #side-panel { flex-grow: 2.4; }
 #docs dd { margin: 0; }
 #docs .example { margin: 10px 0 0; padding: 10px; overflow-x: auto; background: #f3f5f7; border-radius: 6px; font: 14px/1.5 Consolas, monospace; }
 footer { font-size: .9rem; color: #4a5866; }
-@media (max-width: 800px) { main { flex-direction: column; overflow: auto; } main > .panel, main > #side-panel { flex: 1 0 300px; } main > #files-panel { flex: 0 0 170px; } main > #side-panel:has(> #flight:not([hidden])) { flex-basis: 560px; } }
+@media (max-width: 800px) { #editor { flex-direction: column; overflow: auto; } main > .panel, main > #side-panel { flex: 1 0 300px; } main > #files-panel { flex: 0 0 170px; } main > #side-panel:has(> #flight:not([hidden])) { flex-basis: 560px; } }

@@ -5,7 +5,8 @@ import { PythonRunner } from "./runner.js";
 import { SimulatedPort } from "./simulator.js";
 import { FlightModel } from "./flight-model.js";
 import { FlightView } from "./flight-view.js";
-import { BLOCKS, cleanName, extensionOf, FileStore } from "./files.js";
+import { DroneView } from "./drone-view.js";
+import { BLOCKS, cleanName, extensionOf, FileStore, PYTHON } from "./files.js";
 import { BlocksEditor } from "./blocks-editor.js";
 import { setUpFileBar } from "./file-bar.js";
 import { setUpDocs } from "./docs-panel.js";
@@ -13,6 +14,8 @@ import { setUpDocs } from "./docs-panel.js";
 const USB_FILTERS = [{ usbVendorId: 1155 }]; // CoDrone EDU controller
 const LANGUAGE_KEY = "cdrone.language";
 const CLOSED_KEY = "cdrone.closed."; // + panel name
+const CONNECTED_KEY = "cdrone.connected"; // kept per tab, for connecting again after a reload
+const ASK_INTERVAL = 2000; // ms between questions to the drone on the front page
 const MAX_OUTPUT = 50000; // characters kept on the page
 const EXAMPLE = `from codrone_edu.drone import *
 
@@ -101,8 +104,8 @@ function save() {
   }
 }
 editor ? editor.on("change", save) : textarea.addEventListener("input", save);
-const addFile = setUpFileBar(store, showFile, (text) => fail(text));
-$("make-python").addEventListener("click", () => { if (blocks.ready) addFile(cleanName(store.current), blocks.code()); });
+const files = setUpFileBar(store, showFile, (text) => fail(text));
+$("make-python").addEventListener("click", () => { if (blocks.ready) files.add(cleanName(store.current), blocks.code()); });
 
 // The panels on both sides of the editor can be closed.
 function showPanel(name, open) {
@@ -121,7 +124,7 @@ for (const name of ["files", "side"]) {
   });
 }
 
-// The 3D view of the simulated drone. A real drone is never drawn, so drawing cannot delay its commands.
+// The 3D view of the simulated flight. A real flight is never drawn, so drawing cannot delay its commands.
 const model = new FlightModel();
 const flight = new FlightView($("flight-view"), $("flight-status"), model);
 $("flight-reset").addEventListener("click", () => {
@@ -171,6 +174,7 @@ function print(text, kind = "") {
 }
 const info = (text) => print(text + "\n", "info");
 function fail(text) {
+  $("home-message").textContent = text; // the console is not visible on the front page
   if ($("output").hidden || $("side-panel").hidden) showTab("console"); // errors must not stay hidden behind the documentation
   print(text + "\n", "error");
 }
@@ -200,6 +204,67 @@ function refresh() {
   $("flight-reset").disabled = runner.running;
   $("python").textContent = runner.running ? "Programm töötab" : runner.ready ? "Python valmis" : "Python laadib...";
   $("battery").textContent = connected && link.state && target === link ? `Aku ${link.state.battery}%` : "";
+  showDrone();
+}
+
+// The front page and the editor are views of one page, so that the connection and Python stay loaded.
+const droneView = new DroneView($("drone-view"), () => runner.running || openLinks().some((l) => l.airborne));
+const atHome = () => !$("home").hidden;
+let fileShown = false;
+function showView() {
+  const home = location.hash !== "#programm";
+  $("home").hidden = !home;
+  $("editor").hidden = $("run").hidden = home;
+  $("simulate").hidden = home || simulated; // on the simulator page Run does the same
+  for (const a of document.querySelectorAll("nav a")) {
+    if ((a.hash === "#programm") !== home) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  }
+  if (home) {
+    droneView.open();
+    askDrone();
+  } else if (!fileShown) {
+    fileShown = true;
+    showFile(); // Blockly is downloaded only when it is needed
+  } else {
+    editor?.refresh(); // it could not measure itself while hidden
+    madeCode?.refresh();
+    blocks.resize();
+  }
+  showDrone();
+}
+
+function showDrone() {
+  const connected = Boolean(link?.connected);
+  const active = Boolean(link?.answering);
+  droneView.active = active;
+  $("drone-status").textContent = active ? "Droon on ühendatud" : connected ? "Droon ei vasta" : "Droon ei ole ühendatud";
+  $("drone-hint").textContent = active ? "" : connected ? "Pult on ühendatud. Lülita droon sisse ja oota, kuni puldi ekraanil on LINK."
+    : "Ühenda pult USB-kaabliga arvutiga, lülita droon sisse ja vajuta „Ühenda pult“.";
+  $("drone-numbers").hidden = !active;
+  if (!active) return;
+  const { counts, state } = link;
+  $("drone-battery").textContent = `${state.battery}%`;
+  $("drone-time").textContent = !counts ? "..." : counts.flightTime < 60 ? `${counts.flightTime} s` : `${Math.floor(counts.flightTime / 60)} min`;
+  for (const name of ["takeoffs", "landings", "accidents"]) $("drone-" + name).textContent = counts?.[name] ?? "...";
+}
+
+// Only on the front page and never during a program, which has the connection for itself.
+async function askDrone() {
+  if (!atHome() || !link?.connected || runner.running) return;
+  await link.write(packets.requestState());
+  await link.write(packets.requestCounts());
+}
+setInterval(() => { askDrone(); if (atHome()) showDrone(); }, ASK_INTERVAL);
+addEventListener("hashchange", showView);
+for (const [id, extension] of [["choose-blocks", BLOCKS], ["choose-python", PYTHON]]) {
+  $(id).addEventListener("click", () => {
+    const first = !fileShown;
+    fileShown = true;
+    location.hash = "programm";
+    showView(); // the editor must be visible before it shows a program
+    if (!files.openKind(extension) && first) showFile();
+  });
 }
 
 // Ends the running program. The worker is replaced only if a program was running.
@@ -236,6 +301,7 @@ async function connect() {
     if (link.airborne) await land();
     await link.close();
     link = null;
+    sessionStorage.removeItem(CONNECTED_KEY);
     use(null);
     info("Ühendus katkestatud.");
     return;
@@ -247,6 +313,26 @@ async function connect() {
     if (error.name !== "NotFoundError") fail(`Pulti ei saanud valida: ${error.message}`);
     return; // NotFoundError: the user closed the dialog
   }
+  try {
+    await openPort(port);
+  } catch (error) {
+    fail(`Pordi avamine ebaõnnestus. Kas mõni teine leht või programm kasutab pulti? (${error.message})`);
+  }
+}
+
+// Connects again after a reload. The browser remembers which devices the user has allowed.
+async function reconnect() {
+  if (simulated || !sessionStorage.getItem(CONNECTED_KEY)) return;
+  try {
+    const ports = await navigator.serial.getPorts();
+    const port = ports.find((p) => p.getInfo().usbVendorId === USB_FILTERS[0].usbVendorId);
+    if (port && !link) await openPort(port);
+  } catch {
+    // The user can still press the button.
+  }
+}
+
+async function openPort(port) {
   const next = newLink(port);
   next.addEventListener("lost", () => {
     if (target === next) {
@@ -256,15 +342,13 @@ async function connect() {
     fail("Ühendus puldiga katkes. Kui droon on õhus, hoia puldil L1 all ja tõmba vasak juhtkang alla.");
     refresh();
   });
-  try {
-    await next.open();
-  } catch (error) {
-    fail(`Pordi avamine ebaõnnestus. Kas mõni teine leht või programm kasutab pulti? (${error.message})`);
-    return;
-  }
+  await next.open();
   link = next;
+  sessionStorage.setItem(CONNECTED_KEY, "1");
+  $("home-message").textContent = "";
   app.port = port;
   use(link);
+  askDrone();
   info("Pult on ühendatud. Kontrolli, et puldi ekraanil on LINK.");
 }
 
@@ -336,13 +420,10 @@ document.addEventListener("visibilitychange", () => {
 addEventListener("pagehide", () => { if ((runner.running && target === link) || link?.airborne) link.land(); });
 
 const app = { runner, connect, blocks, flight, get link() { return link; }, port: null, setCode: (code) => { editor ? editor.setValue(code) : textarea.value = code; }, getCode };
-if (simulated) {
-  window.app = app; // for the automated tests
-  $("simulate").hidden = true; // Run does the same
-}
+if (simulated) window.app = app; // for the automated tests
 use(null);
 
-showFile();
+showView();
 
 const NO_SERIAL = "See brauser ei toeta pultiga ühendumist. Kasuta arvutis Chrome'i, Edge'i või uut Firefoxi.";
 // Firefox turns Web Serial off by default on computers that have a Firefox policy, for example from ID card software.
@@ -362,7 +443,8 @@ if (problem) {
   $("connect").disabled = true;
   $("python").textContent = "";
 } else {
-  if (!canConnect()) fail((newFirefox ? FIREFOX_SERIAL_OFF : NO_SERIAL) + "\nProgrammi saad proovida ka selles brauseris: vajuta „Proovi simulaatoris“.");
+  if (canConnect()) reconnect();
+  else fail((newFirefox ? FIREFOX_SERIAL_OFF : NO_SERIAL) + "\nProgrammi saad proovida ka selles brauseris: vajuta „Proovi simulaatoris“.");
   runner.start();
   refresh();
 }

@@ -8,6 +8,8 @@ to the user's computer by USB. The page consists of static files only.
 ## Requirements
 
 - Chrome or Edge 137+, or Firefox 153+, on a computer. Safari is not supported.
+  Firefox turns Web Serial off by default on computers that have a Firefox policy, for example from
+  ID card software. The page then explains how to turn on `dom.webserial.enabled` in `about:config`.
 - HTTPS or `localhost`. Browsers do not allow USB access from plain HTTP addresses.
 - Internet access to `cdn.jsdelivr.net`, `pypi.org` and `files.pythonhosted.org`.
 
@@ -34,6 +36,12 @@ The server must send `.js` files as `text/javascript`.
   the worker, so they work during an infinite loop. The sandbox keeps user code away from the
   website's cookies and logged-in sessions.
 - `py/shim.py` replaces the library's serial port, receive thread and sleep in memory.
+- `js/files.js` keeps the programs in the browser (localStorage), `js/file-bar.js` is the file panel.
+- `js/docs.js` is the beginner guide and `js/reference.js` the complete command reference, both in
+  Estonian and English. `js/docs-panel.js` shows and searches them.
+- `js/blocks.js` has the drone blocks and the Python code they make. `js/blocks-editor.js` shows them with
+  [Blockly](https://github.com/RaspberryPiFoundation/blockly) (Apache 2.0), downloaded from jsDelivr only
+  when a block program is opened. Block programs are JSON files ending in `.plokid`.
 - `js/simulator.js` is the simulated controller.
 
 ## The codrone-edu library
@@ -43,6 +51,9 @@ original package (version 2.11) from PyPI. Do not add a modified copy to this re
 
 ## Known limits
 
+- Programs are stored per browser profile. On a shared computer other users of the same profile
+  see them, and clearing browser data deletes them. Download important programs.
+- Blocks can be turned into Python, but Python cannot be turned into blocks.
 - `input()` and the library's swarm mode are not supported.
 - Landing cannot be guaranteed if the page is closed or the cable is unplugged. Use the
   controller's emergency stop: hold L1 and pull the left stick down.

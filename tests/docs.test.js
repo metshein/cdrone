@@ -1,7 +1,8 @@
 // Tests of the help texts and their search. The browser tests compare them with the library.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { argumentsOf, FULL, search } from "../js/docs-panel.js";
+import { argumentsOf, FULL, nameOf, search } from "../js/docs-panel.js";
+import { exampleOf, NAMES, warningOf } from "../js/examples.js";
 import { DOCS } from "../js/docs.js";
 import { PARAMS } from "../js/reference.js";
 
@@ -18,6 +19,16 @@ test("the full reference has no duplicates and contains the beginner guide", () 
   const full = names(FULL);
   assert.equal(new Set(full).size, full.length);
   assert.deepEqual(names(DOCS).filter((n) => !full.includes(n)), []);
+});
+
+test("every command that is not an old name has an example that uses it", () => {
+  const items = FULL.flatMap((s) => s.items);
+  for (const item of items) {
+    const name = nameOf(item);
+    if (!item[1].startsWith("Vana nimi")) assert.ok(exampleOf(name)?.includes(`.${name}(`), name);
+    assert.ok(!warningOf(name) || warningOf(name).length === 2, name);
+  }
+  assert.deepEqual(NAMES.filter((n) => !items.some((i) => nameOf(i) === n)), []);
 });
 
 test("arguments are read from the call", () => {

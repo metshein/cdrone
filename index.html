@@ -31,6 +31,11 @@
   <svg hidden>
     <symbol id="i-usb" viewBox="0 0 24 24"><path d="M8 3h8v6H8zM6 9h12v5a6 6 0 0 1-12 0zM12 20v2"/></symbol>
     <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5M6 9.5V20h12V9.5M10 20v-6h4v6"/></symbol>
+    <symbol id="i-battery" viewBox="0 0 24 24"><path d="M2 7h17v10H2zM22 10.5v3M6 10.5v3M10 10.5v3M14 10.5v3"/></symbol>
+    <symbol id="i-time" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3.5 2"/></symbol>
+    <symbol id="i-takeoff" viewBox="0 0 24 24"><path d="M12 16V4M6 10l6-6 6 6M4 21h16"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 3L2 20h20zM12 10v4M12 17v.1"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.8.4-1.2.9-1.2 1.8M12 16.8v.1"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></symbol>
     <symbol id="i-run" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="currentColor"/></symbol>
@@ -54,6 +59,8 @@
     <nav aria-label="Lehe osad">
       <a href="#avaleht"><svg aria-hidden="true"><use href="#i-home"/></svg>Avaleht</a>
       <a href="#programm"><svg aria-hidden="true"><use href="#i-code"/></svg>Kood</a>
+      <a href="#kasud"><svg aria-hidden="true"><use href="#i-docs"/></svg>Käsud</a>
+      <a href="#abi"><svg aria-hidden="true"><use href="#i-help"/></svg>Abi</a>
     </nav>
     <span id="simulated" title="Päris drooni ei juhita" hidden>Simulaator</span>
     <span id="battery"></span>
@@ -73,12 +80,12 @@
     <section class="stage">
       <div id="drone-view" aria-hidden="true"></div>
       <dl id="drone-numbers">
-        <div title="Lühike kood drooni numbrist, et droone eristada"><dt>Droon</dt><dd id="drone-code"></dd></div>
-        <div><dt>Aku</dt><dd id="drone-battery"></dd></div>
-        <div><dt>Lennuaeg</dt><dd id="drone-time"></dd></div>
-        <div><dt>Õhkutõuse</dt><dd id="drone-takeoffs"></dd></div>
-        <div><dt>Maandumisi</dt><dd id="drone-landings"></dd></div>
-        <div><dt>Õnnetusi</dt><dd id="drone-accidents"></dd></div>
+        <div title="Lühike kood drooni numbrist, et droone eristada"><dt><svg aria-hidden="true"><use href="#i-flight"/></svg>Droon</dt><dd id="drone-code"></dd></div>
+        <div><dt><svg aria-hidden="true"><use href="#i-battery"/></svg>Aku</dt><dd id="drone-battery"></dd></div>
+        <div><dt><svg aria-hidden="true"><use href="#i-time"/></svg>Lennuaeg</dt><dd id="drone-time"></dd></div>
+        <div><dt><svg aria-hidden="true"><use href="#i-takeoff"/></svg>Õhkutõuse</dt><dd id="drone-takeoffs"></dd></div>
+        <div><dt><svg aria-hidden="true"><use href="#i-land"/></svg>Maandumisi</dt><dd id="drone-landings"></dd></div>
+        <div><dt><svg aria-hidden="true"><use href="#i-warning"/></svg>Õnnetusi</dt><dd id="drone-accidents"></dd></div>
       </dl>
       <div class="pad">
         <h2 role="status"><span id="drone-status"></span> <span id="drone-hint"></span></h2>
@@ -86,8 +93,17 @@
         <button id="home-connect"><svg><use href="#i-usb"/></svg><span>Ühenda pult</span></button>
         <a id="skip" href="#programm">Jätka ilma droonita</a>
       </div>
+      <div id="how">
+        <h3>Kuidas ühendada?</h3>
+        <ol>
+          <li>Pane aku drooni.</li>
+          <li>Ühenda pult USB-kaabliga arvutiga. Ekraanil peab olema LINK.</li>
+          <li>Vajuta „Ühenda pult“ ja vali loendist pult.</li>
+        </ol>
+        <a href="#abi-mured">Ei õnnestu? Vaata abi</a>
+      </div>
     </section>
-    <p id="home-message" role="alert"></p>
+    <p id="home-message" class="message" role="alert"></p>
     <div class="ways">
       <button id="choose-blocks">
         <span class="way"><strong>Plokid</strong><span>Lohista käsud hiirega kokku.</span><span class="go">Alusta plokkidega</span></span>
@@ -139,7 +155,7 @@ drone.<b>land</b>()</code>
       <div class="bar" id="title-bar">
         <button id="toggle-files" aria-controls="files-panel" title="Programmide paneel" aria-label="Programmide paneel"><svg><use href="#i-left"/></svg></button>
         <h2 id="file-title"></h2>
-        <button id="toggle-side" aria-controls="side-panel" title="Konsooli ja abi paneel" aria-label="Konsooli ja abi paneel"><svg><use href="#i-right"/></svg></button>
+        <button id="toggle-side" aria-controls="side-panel" title="Konsooli ja käskude paneel" aria-label="Konsooli ja käskude paneel"><svg><use href="#i-right"/></svg></button>
       </div>
       <form class="bar" id="blocks-form" hidden>
         <label for="blocks-answer"></label>
@@ -156,9 +172,9 @@ drone.<b>land</b>()</code>
       <div class="bar" role="tablist" aria-label="Külgpaneel">
         <button role="tab" id="tab-console" aria-controls="output" aria-selected="true"><svg><use href="#i-console"/></svg>Konsool</button>
         <button role="tab" id="tab-flight" aria-controls="flight" aria-selected="false"><svg><use href="#i-flight"/></svg>Lend</button>
-        <button role="tab" id="tab-docs" aria-controls="docs" aria-selected="false"><svg><use href="#i-docs"/></svg>Abi</button>
+        <button role="tab" id="tab-docs" aria-controls="docs" aria-selected="false"><svg><use href="#i-docs"/></svg>Käsud</button>
         <button role="tab" id="tab-code" aria-controls="made-code" aria-selected="false" hidden><svg><use href="#i-code"/></svg>Pythoni kood</button>
-        <span id="languages" hidden>
+        <span id="languages" class="languages" hidden>
           <button data-language="et" aria-label="Eesti keeles">ET</button>
           <button data-language="en" aria-label="In English" lang="en">EN</button>
         </span>
@@ -178,7 +194,7 @@ drone.<b>land</b>()</code>
         <div class="bar"><button id="make-python"><svg><use href="#i-new"/></svg>Tee sellest Pythoni programm</button></div>
         <textarea id="made-code-text" aria-label="Plokkidest tehtud Pythoni kood" readonly></textarea>
       </div>
-      <div class="panel" id="docs" role="tabpanel" aria-labelledby="tab-docs" hidden>
+      <div class="panel docs" id="docs" role="tabpanel" aria-labelledby="tab-docs" hidden>
         <div class="bar">
           <input id="docs-search" type="search" autocomplete="off" spellcheck="false">
           <button id="docs-basic"></button>
@@ -189,6 +205,44 @@ drone.<b>land</b>()</code>
       </div>
     </section>
   </main>
-  <footer><span id="safety-note">Stop seiskab mootorid ja droon kukub. Tavaliselt kasuta nuppu Maandu. Kui vahetad brauseri vahelehte, programm katkeb ja droon maandub.</span> <span id="version"></span></footer>
+  <main id="commands" class="docs page" hidden>
+    <p class="message" role="alert"></p>
+    <div class="page-head">
+      <h2 id="commands-title"></h2>
+      <span class="languages">
+        <button data-language="et" aria-label="Eesti keeles">ET</button>
+        <button data-language="en" aria-label="In English" lang="en">EN</button>
+      </span>
+    </div>
+    <div class="page-body">
+      <nav id="commands-topics" aria-label="Käskude teemad"></nav>
+      <div>
+        <input id="commands-search" type="search" autocomplete="off" spellcheck="false">
+        <span id="commands-count" role="status"></span>
+        <p id="commands-note"></p>
+        <pre class="example">from codrone_edu.drone import *
+import time
+
+drone = Drone()
+drone.pair()</pre>
+        <article id="commands-text"></article>
+      </div>
+    </div>
+  </main>
+  <main id="help" class="docs page" hidden>
+    <p class="message" role="alert"></p>
+    <div class="page-head">
+      <h2 id="help-title"></h2>
+      <span class="languages">
+        <button data-language="et" aria-label="Eesti keeles">ET</button>
+        <button data-language="en" aria-label="In English" lang="en">EN</button>
+      </span>
+    </div>
+    <div class="page-body">
+      <nav id="help-topics" aria-label="Abi teemad"></nav>
+      <article id="help-text"></article>
+    </div>
+  </main>
+  <footer><span id="safety-note">Stop seiskab mootorid ja droon kukub. Tavaliselt kasuta nuppu Maandu. Kui vahetad brauseri vahelehte, programm katkeb ja droon maandub.</span> <a href="#abi-kontakt">Kontakt</a> <span id="version"></span></footer>
 </body>
 </html>

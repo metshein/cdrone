@@ -1,6 +1,7 @@
 // End-to-end tests: the real page, real Python and library, simulated controller.
 import { DOCS } from "../js/docs.js";
-import { FULL } from "../js/docs-panel.js";
+import { FULL, nameOf } from "../js/docs-panel.js";
+import { exampleOf } from "../js/examples.js";
 import { OMITTED } from "../js/reference.js";
 import { SimulatedPort } from "../js/simulator.js";
 
@@ -141,7 +142,7 @@ test("every documented command exists in the library with the same arguments", a
   const items = [...DOCS, ...FULL].flatMap((s) => s.items);
   const calls = items.map(([call]) => call);
   const alsoNamed = items.flatMap(([, et]) => et.match(/\w+_pressed/g) ?? []).map((name) => name + "()");
-  const examples = [...DOCS, ...FULL].map((s) => s.example).filter(Boolean);
+  const examples = [...[...DOCS, ...FULL].map((s) => s.example), ...items.map((i) => exampleOf(nameOf(i)))].filter(Boolean);
   await start(IMPORT + `import ast, inspect, json, re
 calls, examples = json.loads(${JSON.stringify(JSON.stringify([[...calls, ...alsoNamed], examples]))})
 bad = []
@@ -163,6 +164,22 @@ print("MISSING", [n for n in public if n not in known and not omitted.match(n)])
 print("CHECKED", len(calls), "BAD", bad)`);
   await finished();
   assert(output().includes(`CHECKED ${calls.length + alsoNamed.length} BAD []`) && output().includes("MISSING []"), output());
+});
+
+test("the examples of the commands run", async () => {
+  // The flying ones would take minutes; those with sleep and drawing are slow too.
+  const slow = /takeoff|sleep|canvas|set_motor_speed|\.(close|disconnect|pair|connect)\(/;
+  const examples = [...new Set(FULL.flatMap((s) => s.items).map((i) => exampleOf(nameOf(i))).filter((e) => e && !slow.test(e)))];
+  await start(IMPORT + `import json, time
+drone = Drone()
+drone.pair()
+bad = []
+for example in json.loads(${JSON.stringify(JSON.stringify(examples))}):
+    try: exec(example, {**globals()})
+    except Exception as error: bad.append((example, repr(error)))
+print("EXAMPLES", bad)`);
+  await finished(60000);
+  assert(examples.length > 70 && output().includes("EXAMPLES []"), examples.length + output().slice(-800));
 });
 
 test("programs run without the 3D view", async () => {
@@ -630,13 +647,13 @@ test("the front page shows the drone, opens programs and connects again after a 
   }
 
   await load(() => { page.src = "../index.html"; });
-  assert(!get("home").hidden && get("editor").hidden && get("drone-status").textContent === "Tere tulemast!" && get("skip").offsetWidth, "wrong start");
+  assert(!get("home").hidden && get("editor").hidden && get("drone-status").textContent === "Tere tulemast!" && get("skip").offsetWidth && get("how").offsetWidth, "wrong start");
   assert(!port && get("drone-battery").textContent === "–" && get("home-connect").offsetWidth, "numbers or connect button");
   await wait(() => get("drone-view").querySelector("canvas"), "3D drone");
   get("home-connect").click();
   await wait(() => get("drone-time").textContent === "12 min", "drone numbers");
   const numbers = ["battery", "code", "takeoffs", "landings", "accidents"].map((name) => get("drone-" + name).textContent).join();
-  assert(numbers === "87%,A37B,12,11,1" && get("drone-status").textContent === "Droon on valmis!" && get("skip").hidden, numbers);
+  assert(numbers === "87%,A37B,12,11,1" && get("drone-status").textContent === "Droon on valmis!" && get("skip").hidden && get("how").hidden, numbers);
   assert(get("land").offsetWidth && get("stop").offsetWidth, "Land and Stop are not visible");
 
   get("choose-blocks").click();
@@ -667,6 +684,34 @@ test("unplugging the cable ends the program", async () => {
   app().port.unplug();
   await until(() => output().includes("Ühendus puldiga katkes"), "message", 1000);
   assert(!app().runner.running && el("land").disabled, "page still looks connected");
+});
+
+test("the help and the commands are pages of their own, in both languages", async () => {
+  const page = frame.contentWindow;
+  const go = async (hash, id) => { page.location.hash = hash; await until(() => !el(id).hidden, hash, 2000); };
+  const choose = (id, language) => el(id).querySelector(`[data-language=${language}]`).click();
+  const type = (query) => { el("commands-search").value = query; el("commands-search").dispatchEvent(new Event("input")); };
+
+  await go("abi-kontakt", "help");
+  assert(el("editor").hidden && el("home").hidden && el("commands").hidden && el("help").scrollTop > 100, "not at the topic");
+  assert(el("help-topics").children.length === el("help-text").children.length, "help topics");
+  const mail = el("abi-kontakt").querySelector("a");
+  assert(mail.href === `mailto:${mail.textContent}`, mail.href);
+  choose("help", "en");
+  assert(el("help-title").textContent === "Help" && el("help").lang === "en" && el("commands-title").textContent === "Commands", "English");
+  choose("help", "et");
+
+  await go("kasud", "commands");
+  assert(el("help").hidden && el("commands-title").textContent === "Käsud", "commands page");
+  const shown = () => el("commands-text").querySelectorAll("dt").length;
+  const all = shown();
+  assert(all === FULL.flatMap((s) => s.items).length && el("commands-topics").children.length === FULL.length, "all commands");
+  assert(el("commands-text").querySelectorAll("dd .example").length > 150 && el("commands-text").querySelector(".warning"), "examples and warnings");
+  type("korgus");
+  assert(shown() < all && el("commands-text").textContent.includes("get_height") && el("commands-count").textContent.startsWith("Leitud"), "search");
+  type("");
+  assert(shown() === all, "all commands again");
+  await go("programm", "editor");
 });
 
 test("the dark look can be chosen and is remembered", async () => {

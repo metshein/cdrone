@@ -40,7 +40,7 @@ The server must send `.js` files as `text/javascript`.
   website's cookies and logged-in sessions.
 - `js/app.js` connects a program to one drone at a time, the real or the simulated one. Land and Stop always
   reach the real drone too. A simulation does not start while the real drone is in the air.
-- The front page and the editor are two views of `index.html` (`#avaleht` and `#programm`), so that the connection and
+- The front page, the editor, the commands and the help are views of `index.html` (`#avaleht`, `#programm`, `#kasud` and `#abi`), so that the connection and
   Python stay loaded. After a reload the page connects again by itself, if the same tab was connected.
 - `js/drone-view.js` draws the drone of the front page. It is grey until the drone answers. Nothing is drawn while a
   program runs or the drone is in the air. A slow computer gets a still picture.
@@ -48,7 +48,9 @@ The server must send `.js` files as `text/javascript`.
 - `py/shim.py` replaces the library's serial port, receive thread and sleep in memory.
 - `js/files.js` keeps the programs in the browser (localStorage), `js/file-bar.js` is the file panel.
 - `js/docs.js` is the beginner guide and `js/reference.js` the complete command reference, both in
-  Estonian and English. `js/docs-panel.js` shows and searches them.
+  Estonian and English. `js/docs-panel.js` shows and searches them,
+  in the side panel and on the page "Käsud" (`#kasud`). `js/examples.js` has the examples and warnings of that page.
+- `js/help.js` is the help page (`#abi`): the project, the drone, connecting, safety, problems and the contact address.
 - `js/blocks.js` has the drone blocks and the Python code they make. `js/blocks-editor.js` shows them with
   [Blockly](https://github.com/RaspberryPiFoundation/blockly) (Apache 2.0), downloaded from jsDelivr only
   when a block program is opened. Block programs are JSON files ending in `.plokid`.

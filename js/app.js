@@ -11,7 +11,8 @@ import { BlocksEditor } from "./blocks-editor.js";
 import { setUpFileBar } from "./file-bar.js";
 import { versionText } from "./library.js";
 import { setUpTheme } from "./theme.js";
-import { setUpDocs } from "./docs-panel.js";
+import { setUpCommands, setUpDocs } from "./docs-panel.js";
+import { setUpHelp } from "./help.js";
 
 const USB_FILTERS = [{ usbVendorId: 1155 }]; // CoDrone EDU controller
 const LANGUAGE_KEY = "cdrone.language";
@@ -138,6 +139,8 @@ $("flight-reset").addEventListener("click", () => {
 
 // Side panel: console, flight and help.
 const showDocs = setUpDocs();
+const showCommands = setUpCommands();
+const showHelp = setUpHelp();
 function showTab(name) {
   showPanel("side", true);
   for (const [tab, panel] of [["console", "output"], ["flight", "flight"], ["docs", "docs"], ["code", "made-code"]]) {
@@ -154,8 +157,10 @@ function showTab(name) {
 
 function setLanguage(language) {
   localStorage.setItem(LANGUAGE_KEY, language);
-  for (const button of $("languages").children) button.setAttribute("aria-pressed", button.dataset.language === language);
+  for (const button of document.querySelectorAll("[data-language]")) button.setAttribute("aria-pressed", button.dataset.language === language);
   showDocs(language);
+  showCommands(language);
+  showHelp(language);
   blocks.language = language;
   if (isBlocks() && blocks.ready) showBlocks(); // the blocks change their language too
 }
@@ -163,7 +168,7 @@ $("tab-console").addEventListener("click", () => showTab("console"));
 $("tab-flight").addEventListener("click", () => showTab("flight"));
 $("tab-docs").addEventListener("click", () => showTab("docs"));
 $("tab-code").addEventListener("click", () => showTab("code"));
-$("languages").addEventListener("click", (e) => { if (e.target.dataset.language) setLanguage(e.target.dataset.language); });
+for (const button of document.querySelectorAll("[data-language]")) button.addEventListener("click", () => setLanguage(button.dataset.language));
 setLanguage(localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "et");
 
 function print(text, kind = "") {
@@ -177,8 +182,12 @@ function print(text, kind = "") {
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
 const info = (text) => print(text + "\n", "info");
+// Errors on the pages where the console is not visible.
+function showMessage(text) {
+  for (const box of document.querySelectorAll(".message")) box.textContent = text;
+}
 function fail(text) {
-  $("home-message").textContent = text; // the console is not visible on the front page
+  showMessage(text);
   if ($("output").hidden || $("side-panel").hidden) showTab("console"); // errors must not stay hidden behind the documentation
   print(text + "\n", "error");
 }
@@ -214,23 +223,32 @@ function refresh() {
   showDrone();
 }
 
-// The front page and the editor are views of one page, so that the connection and Python stay loaded.
+// The front page, the editor, the commands and the help are views of one page, so that the connection and Python stay loaded.
 const droneView = new DroneView($("drone-view"), $("drone-place"), () => runner.running || openLinks().some((l) => l.airborne));
 const atHome = () => !$("home").hidden;
 let fileShown = false;
 function showView() {
-  const home = location.hash !== "#programm";
+  // The commands and the help also have addresses for their topics, for example #abi-ohutus.
+  const view = ["programm", "kasud", "abi"].find((name) => location.hash.startsWith("#" + name)) ?? "avaleht";
+  const home = view === "avaleht";
+  const reading = view === "kasud" || view === "abi";
   $("home").hidden = !home;
+  $("commands").hidden = view !== "kasud";
+  $("help").hidden = view !== "abi";
   document.body.classList.toggle("home", home);
-  $("editor").hidden = $("run").hidden = $("connect").hidden = $("safety-note").hidden = home;
-  $("simulate").hidden = home || simulated; // on the simulator page Run does the same
-  for (const a of document.querySelectorAll("nav a")) {
-    if ((a.hash === "#programm") !== home) a.setAttribute("aria-current", "page");
+  document.body.classList.toggle("reading", reading);
+  $("editor").hidden = $("run").hidden = $("connect").hidden = $("safety-note").hidden = home || reading;
+  $("simulate").hidden = home || reading || simulated; // on the simulator page Run does the same
+  for (const a of document.querySelectorAll("header nav a")) {
+    if (a.hash === "#" + view) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   }
   if (home) {
     droneView.open();
     askDrone();
+  } else if (reading) {
+    // Hidden topics cannot be scrolled to by the browser itself.
+    (document.getElementById(location.hash.slice(1)) ?? $(view === "abi" ? "help-title" : "commands-title")).scrollIntoView();
   } else if (!fileShown) {
     fileShown = true;
     showFile(); // Blockly is downloaded only when it is needed
@@ -254,6 +272,7 @@ function showDrone() {
     $("drone-hint").textContent = hint;
   }
   $("skip").hidden = connected;
+  $("how").hidden = active;
   const { counts, state } = active ? link : {};
   $("drone-code").textContent = (active && link.code) || "–";
   $("drone-battery").textContent = state ? `${state.battery}%` : "–";
@@ -362,7 +381,7 @@ async function openPort(port) {
   await next.open();
   link = next;
   if (!simulated) sessionStorage.setItem(CONNECTED_KEY, "1");
-  $("home-message").textContent = "";
+  showMessage("");
   app.port = port;
   use(link);
   askDrone();

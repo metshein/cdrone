@@ -130,7 +130,7 @@ print("END")`);
   await until(() => output().includes("WAIT"), "wait");
   app().port.moveJoysticks(0, 0, 0, -40);
   await finished(40000);
-  assert(/STICK -40\nFRONT 100.0 False/.test(output()) && output().includes("END"), output());
+  assert(/STICK -40\nFRONT 999.0 False/.test(output()) && output().includes("END"), output());
   const left = Number(output().match(/LEFT (-?\d+)/)[1]);
   const right = Number(output().match(/RIGHT (-?\d+)/)[1]);
   assert(left > 80 && left < 130 && Math.abs(right) < 45, output());
@@ -162,6 +162,68 @@ print("MISSING", [n for n in public if n not in known and not omitted.match(n)])
 print("CHECKED", len(calls), "BAD", bad)`);
   await finished();
   assert(output().includes(`CHECKED ${calls.length + alsoNamed.length} BAD []`) && output().includes("MISSING []"), output());
+});
+
+test("programs run without the 3D view, and a real drone never loads it", async () => {
+  const { flight } = app();
+  const load = flight.load;
+  await until(() => !el("run").disabled, "Run is enabled", 60000);
+  el("tab-flight").click();
+  await until(() => flight.ready, "3D view");
+  flight.load = () => Promise.reject(new Error("no internet"));
+  el("flight-view").querySelector("canvas").dispatchEvent(new Event("webglcontextlost"));
+  assert(!flight.ready && el("flight-status").textContent.includes("ei saanud avada"), "lost graphics");
+  await start("print('HELLO')");
+  await finished();
+  assert(output().includes("HELLO") && !el("flight-status").hidden && el("flight-status").textContent.includes("no internet"), el("flight-status").textContent);
+  flight.load = load;
+  await start("print('AGAIN')");
+  await until(() => flight.ready && el("flight-status").hidden, "3D view again");
+  await finished();
+
+  const real = document.createElement("iframe");
+  real.src = "../index.html";
+  document.body.append(real);
+  await new Promise((resolve) => { real.onload = resolve; });
+  await sleep(300);
+  const files = real.contentWindow.performance.getEntriesByType("resource").map((e) => e.name);
+  const hidden = real.contentDocument.getElementById("tab-flight").hidden;
+  real.remove();
+  assert(hidden && files.some((f) => f.includes("app.js")) && !files.some((f) => f.includes("/three")), files.join(" "));
+});
+
+test("a flight is shown in the flight tab and the sensors match it", async () => {
+  await start(IMPORT + `drone = Drone()
+drone.pair()
+drone.set_drone_LED(0, 0, 255, 255)
+drone.takeoff()
+print("HEIGHT", drone.get_height())
+drone.move_forward(200, speed=2)
+print("PLACE", drone.get_pos_x(), drone.get_pos_y(), drone.get_front_range())
+drone.turn_left(90)
+drone.move_forward(50, speed=1)
+print("TURNED", drone.get_pos_y(), drone.get_angle_z())
+raise ValueError("visible")`);
+  assert(el("tab-flight").getAttribute("aria-selected") === "true" && !el("flight").hidden && el("flight-reset").disabled, "the flight tab did not open");
+  await until(() => app().flight.ready, "3D view");
+  const frames = app().flight.frames;
+  await finished(60000);
+  assert(app().flight.frames > frames + 20, `only ${app().flight.frames - frames} pictures`);
+  assert(el("flight-view").querySelector("canvas").clientHeight > 100 && el("flight-status").hidden, "no picture");
+  const [, height] = output().match(/HEIGHT ([\d.]+)/).map(Number);
+  const [, x, y, front] = output().match(/PLACE (\S+) (\S+) (\S+)/).map(Number);
+  const [, side, angle] = output().match(/TURNED (\S+) (\S+)/).map(Number);
+  const near = (value, expected, tolerance) => Math.abs(value - expected) <= tolerance;
+  assert(near(height, 80, 2) && near(x, 200, 2) && near(y, 0, 2) && near(front, 91, 2), output());
+  assert(near(side, 50, 15) && near(angle, 90, 40), output());
+  assert(!el("output").hidden && output().includes("ValueError: visible"), "the error is not visible");
+  const { model } = app().port;
+  assert(model.light.color.join() === "0,0,255" && model.path.length > 100, `${model.light.color} ${model.path.length}`);
+  await until(() => app().port.flight === 0x10, "on the ground");
+  el("flight-reset").click();
+  assert(model.x === 0 && model.heading === 0 && model.path.length === 1, "the drone is not at the start");
+  el("tab-console").click();
+  assert(el("flight").hidden && !el("output").hidden, "console");
 });
 
 test("programs can be created, switched, renamed, opened, downloaded and deleted", async () => {
@@ -224,6 +286,56 @@ test("documentation opens in both languages and Run returns to the console", asy
   assert(!el("output").hidden && output().includes("HELLO"), output());
 });
 
+test("the documented distance moves and waypoints run", async () => {
+  await start(IMPORT + `drone = Drone()
+drone.pair()
+drone.takeoff()
+drone.move_upward(5, speed=1)
+drone.move_downward(5, speed=1)
+drone.move_distance(0.1, 0.1, 0, 1)
+drone.sendControlPosition(0.1, 0, 0, 1, 0, 0)
+drone.set_waypoint()
+drone.goto_waypoint(drone.waypoint_data[0], 1)
+drone.send_absolute_position(0.1, 0, 0, 1, 0, 0)
+drone.reset_previous_land()
+drone.land()
+print("END")`);
+  await finished(60000);
+  assert(output().includes("END"), output());
+});
+
+test("the documented light, sound and settings commands run", async () => {
+  await start(IMPORT + `drone = Drone()
+drone.pair()
+drone.set_drone_LED(1, 2, 3, 4)
+drone.set_controller_LED(1, 2, 3, 4)
+for mode in ("dimming", "fade_in", "fade_out", "blink", "double_blink", "rainbow"):
+    drone.set_drone_LED_mode(1, 2, 3, mode, 5)
+    drone.set_controller_LED_mode(1, 2, 3, mode, 5)
+drone.drone_LED_off()
+drone.controller_LED_off()
+drone.drone_buzzer(440, 10)
+drone.controller_buzzer(Note.CS5, 10)
+drone.start_drone_buzzer(Note.C5)
+drone.stop_drone_buzzer()
+drone.start_controller_buzzer(440)
+drone.stop_controller_buzzer()
+drone.drone_buzzer_sequence("success")
+drone.controller_buzzer_sequence("error")
+drone.ping()
+drone.sendVibrator(100, 100, 400)
+drone.speed_change(2)
+drone.set_trim(1, 1)
+drone.reset_trim()
+drone.control_change(ModeControlFlight.Position)
+drone.headless_change(Headless.Normal)
+drone.reset_gyro()
+drone.set_motor_speed(0, 0, 0, 0)
+print("END")`);
+  await finished(60000);
+  assert(output().includes("END"), output());
+});
+
 test("the documented data and screen commands run", async () => {
   await start(IMPORT + `drone = Drone()
 drone.pair()
@@ -259,56 +371,6 @@ print("END")`);
   await finished(60000);
   assert(/PRESSURE 101.33 0.0[\s\S]*SAMPLES 6[\s\S]*COLORS \[[\s\S]*UNITS 100 1.0[\s\S]*END/.test(output()), output());
   assert(app().port.received.filter((p) => p.type === 0x82).length > 100, "nothing was drawn on the controller");
-});
-
-test("the documented light, sound and settings commands run", async () => {
-  await start(IMPORT + `drone = Drone()
-drone.pair()
-drone.set_drone_LED(1, 2, 3, 4)
-drone.set_controller_LED(1, 2, 3, 4)
-for mode in ("dimming", "fade_in", "fade_out", "blink", "double_blink", "rainbow"):
-    drone.set_drone_LED_mode(1, 2, 3, mode, 5)
-    drone.set_controller_LED_mode(1, 2, 3, mode, 5)
-drone.drone_LED_off()
-drone.controller_LED_off()
-drone.drone_buzzer(440, 10)
-drone.controller_buzzer(Note.CS5, 10)
-drone.start_drone_buzzer(Note.C5)
-drone.stop_drone_buzzer()
-drone.start_controller_buzzer(440)
-drone.stop_controller_buzzer()
-drone.drone_buzzer_sequence("success")
-drone.controller_buzzer_sequence("error")
-drone.ping()
-drone.sendVibrator(100, 100, 400)
-drone.speed_change(2)
-drone.set_trim(1, 1)
-drone.reset_trim()
-drone.control_change(ModeControlFlight.Position)
-drone.headless_change(Headless.Normal)
-drone.reset_gyro()
-drone.set_motor_speed(0, 0, 0, 0)
-print("END")`);
-  await finished(60000);
-  assert(output().includes("END"), output());
-});
-
-test("the documented distance moves and waypoints run", async () => {
-  await start(IMPORT + `drone = Drone()
-drone.pair()
-drone.takeoff()
-drone.move_upward(5, speed=1)
-drone.move_downward(5, speed=1)
-drone.move_distance(0.1, 0.1, 0, 1)
-drone.sendControlPosition(0.1, 0, 0, 1, 0, 0)
-drone.set_waypoint()
-drone.goto_waypoint(drone.waypoint_data[0], 1)
-drone.send_absolute_position(0.1, 0, 0, 1, 0, 0)
-drone.reset_previous_land()
-drone.land()
-print("END")`);
-  await finished(60000);
-  assert(output().includes("END"), output());
 });
 
 test("the documented power moves and shapes run", async () => {
@@ -445,6 +507,17 @@ test("a block program flies, is saved and becomes a Python program", async () =>
   openPython();
 });
 
+test("hiding the page lands the drone", async () => {
+  await start(IMPORT + "drone = Drone()\ndrone.pair()\ndrone.takeoff()\nprint('LOOP')\nwhile True: pass");
+  await until(() => output().includes("LOOP"), "loop");
+  const doc = frame.contentDocument;
+  Object.defineProperty(doc, "hidden", { value: true, configurable: true });
+  doc.dispatchEvent(new Event("visibilitychange"));
+  delete doc.hidden;
+  await until(() => commands().includes(LAND), "landing command", 1000);
+  assert(!app().runner.running, "still running");
+});
+
 test("variables are asked inside the page and a broken block file is not overwritten", async () => {
   await newBlocks("Muutuja");
   const { Blockly } = frame.contentWindow;
@@ -467,17 +540,6 @@ test("variables are asked inside the page and a broken block file is not overwri
   assert(el("file-title").textContent === "Katki.plokid" && el("run").disabled, "wrong program");
   assert(frame.contentWindow.localStorage.getItem("cdrone.file.Katki.plokid") === broken, "the broken file was overwritten");
   openPython();
-});
-
-test("hiding the page lands the drone", async () => {
-  await start(IMPORT + "drone = Drone()\ndrone.pair()\ndrone.takeoff()\nprint('LOOP')\nwhile True: pass");
-  await until(() => output().includes("LOOP"), "loop");
-  const doc = frame.contentDocument;
-  Object.defineProperty(doc, "hidden", { value: true, configurable: true });
-  doc.dispatchEvent(new Event("visibilitychange"));
-  delete doc.hidden;
-  await until(() => commands().includes(LAND), "landing command", 1000);
-  assert(!app().runner.running, "still running");
 });
 
 test("side panels close and open, and Run and errors open the console", async () => {
@@ -505,6 +567,7 @@ test("unplugging the cable ends the program", async () => {
 });
 
 // The runner splits the tests into parts that run at the same time. Every part connects first.
+// Test number n goes to part n % 4, so the order of the tests keeps the parts equally long.
 const query = new URLSearchParams(location.search);
 const browser = query.get("browser");
 const part = query.get("part");

@@ -7,6 +7,7 @@ import { FlightModel } from "./flight-model.js";
 import { FlightView } from "./flight-view.js";
 import { DroneView } from "./drone-view.js";
 import { BLOCKS, cleanName, extensionOf, FileStore, PYTHON } from "./files.js";
+import { makeBlockList } from "./block-list.js";
 import { BlocksEditor } from "./blocks-editor.js";
 import { setUpFileBar } from "./file-bar.js";
 import { versionText } from "./library.js";
@@ -94,6 +95,7 @@ function showFile() {
   const withBlocks = isBlocks();
   (editor?.getWrapperElement() ?? textarea).hidden = withBlocks;
   $("tab-code").hidden = !withBlocks;
+  docs.open(withBlocks);
   if (withBlocks) return showBlocks();
   blocks.close();
   $("blocks").hidden = $("blocks-status").hidden = true;
@@ -139,8 +141,9 @@ $("flight-reset").addEventListener("click", () => {
 });
 
 // Side panel: console, flight and help.
-const showDocs = setUpDocs();
-const commands = setUpCommands((items) => blocks.draw(items), () => isBlocks());
+const blockList = makeBlockList((items) => blocks.draw(items));
+const docs = setUpDocs(blockList);
+const commands = setUpCommands(blockList, () => isBlocks());
 const showHelp = setUpHelp();
 function showTab(name) {
   showPanel("side", true);
@@ -152,6 +155,7 @@ function showTab(name) {
     $("output").hidden = false; // the output and errors stay visible below the drone
     flight.open();
   }
+  if (name === "docs") docs.refresh();
   $("languages").hidden = name === "console" || name === "flight";
   madeCode?.refresh();
 }
@@ -159,8 +163,8 @@ function showTab(name) {
 function setLanguage(language) {
   localStorage.setItem(LANGUAGE_KEY, language);
   for (const button of document.querySelectorAll("[data-language]")) button.setAttribute("aria-pressed", button.dataset.language === language);
-  showDocs(language);
   blocks.language = language;
+  docs.show(language);
   commands.show(language);
   showHelp(language);
   if (isBlocks() && blocks.ready) showBlocks(); // the blocks change their language too

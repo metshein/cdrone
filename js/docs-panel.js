@@ -5,8 +5,8 @@ import { exampleOf, warningOf } from "./examples.js";
 import { PARAMS, REFERENCE } from "./reference.js";
 
 export const TEXTS = {
-  et: { warning: "Hoiatus: ", search: "Otsi, näiteks kõrgus", basic: "Algajale", full: "Kõik käsud", none: "Midagi ei leitud. Proovi lühemat sõna.", found: (n) => `Leitud: ${n}` },
-  en: { warning: "Warning: ", search: "Search, for example height", basic: "Basics", full: "All commands", none: "Nothing found. Try a shorter word.", found: (n) => `Found: ${n}` },
+  et: { warning: "Hoiatus: ", search: "Otsi, näiteks kõrgus", blocks: "Plokid", basic: "Algajale", full: "Kõik käsud", none: "Midagi ei leitud. Proovi lühemat sõna.", found: (n) => `Leitud: ${n}` },
+  en: { warning: "Warning: ", search: "Search, for example height", blocks: "Blocks", basic: "Basics", full: "All commands", none: "Nothing found. Try a shorter word.", found: (n) => `Found: ${n}` },
 };
 const $ = (id) => document.getElementById(id);
 export const nameOf = (item) => item[0].split("(")[0];
@@ -79,39 +79,51 @@ export function showSections(box, sections, language, { folded, ...options }) {
   return sections.reduce((sum, s) => sum + (s.items.length || 1), 0);
 }
 
-// Returns a function that shows the panel in the given language.
-export function setUpDocs() {
+// The side panel. showBlocks is made by makeBlockList(). Returns { show(language), open(withBlocks), refresh() }: open is
+// called with the kind of the open program and refresh when the panel becomes visible.
+export function setUpDocs(showBlocks) {
   let language = "et";
-  let full = false;
+  let withBlocks = false;
+  let choice = "basic"; // or "full" or "blocks"
+  let old = false; // the blocks are drawn only when they are seen
 
   function render() {
     const texts = TEXTS[language];
     const query = $("docs-search").value.trim();
-    const sections = query ? search(query) : full ? FULL : DOCS;
-    const count = showSections($("docs-text"), sections, language, { folded: full && !query, withArguments: full || query });
-    $("docs-count").textContent = !query ? "" : count ? texts.found(count) : texts.none;
-    $("docs-text").scrollTop = 0;
-    $("docs-basic").setAttribute("aria-pressed", !full && !query);
-    $("docs-full").setAttribute("aria-pressed", full && !query);
+    old = choice === "blocks" && $("docs").hidden;
+    if (!old) {
+      const count = choice === "blocks" ? showBlocks($("docs-text"), query, language, true).reduce((sum, s) => sum + s.items.length, 0)
+        : showSections($("docs-text"), query ? search(query) : choice === "full" ? FULL : DOCS, language, { folded: choice === "full" && !query, withArguments: choice === "full" || query });
+      $("docs-count").textContent = !query ? "" : count ? texts.found(count) : texts.none;
+      $("docs-text").scrollTop = 0;
+    }
+    $("docs-blocks").hidden = !withBlocks;
+    for (const name of ["blocks", "basic", "full"]) $("docs-" + name).setAttribute("aria-pressed", name === choice && (!query || name === "blocks"));
   }
 
   function choose(value) {
-    full = value;
+    choice = value;
     $("docs-search").value = "";
     render();
   }
   $("docs-search").addEventListener("input", render);
-  $("docs-basic").addEventListener("click", () => choose(false));
-  $("docs-full").addEventListener("click", () => choose(true));
+  for (const name of ["blocks", "basic", "full"]) $("docs-" + name).addEventListener("click", () => choose(name));
 
-  return (newLanguage) => {
-    language = newLanguage;
-    const texts = TEXTS[language];
-    $("docs").lang = language;
-    $("docs-search").placeholder = texts.search;
-    $("docs-search").setAttribute("aria-label", texts.search);
-    $("docs-basic").textContent = texts.basic;
-    $("docs-full").textContent = texts.full;
-    render();
+  return {
+    show(newLanguage) {
+      language = newLanguage;
+      const texts = TEXTS[language];
+      $("docs").lang = language;
+      $("docs-search").placeholder = texts.search;
+      $("docs-search").setAttribute("aria-label", texts.search);
+      for (const name of ["blocks", "basic", "full"]) $("docs-" + name).textContent = texts[name];
+      render();
+    },
+    open(value) {
+      if (value === withBlocks) return;
+      withBlocks = value;
+      choose(withBlocks ? "blocks" : "basic");
+    },
+    refresh() { if (old) render(); },
   };
 }

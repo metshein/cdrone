@@ -295,6 +295,22 @@ test("documentation opens in both languages and Run returns to the console", asy
   assert(!el("output").hidden && output().includes("HELLO"), output());
 });
 
+test("the side panel explains the blocks while a block program is open", async () => {
+  await newBlocks("Seletused");
+  el("tab-docs").click();
+  const pictures = () => el("docs-text").querySelectorAll(".block-picture svg").length;
+  const all = blockSections("et").reduce((sum, s) => sum + s.items.length + 1, 0);
+  await until(() => pictures() === all, "pictures in the panel", 15000);
+  assert(!el("docs-blocks").hidden && el("docs-text").querySelector("details:not([open])") && app().blocks.ready, "folded blocks");
+  el("docs-search").value = "korgus";
+  el("docs-search").dispatchEvent(new Event("input"));
+  await until(() => pictures() > 0 && pictures() < all, "search of the blocks", 3000);
+  el("docs-full").click();
+  assert(el("docs-text").textContent.includes("drone.get_height("), "Python commands");
+  openPython();
+  assert(el("docs-blocks").hidden && el("docs-text").textContent.includes("drone.takeoff()"), "Python program");
+});
+
 test("the documented distance moves and waypoints run", async () => {
   await start(IMPORT + `drone = Drone()
 drone.pair()

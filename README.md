@@ -52,7 +52,7 @@ The server must send `.js` files as `text/javascript`.
   Estonian and English. `js/docs-panel.js` shows and searches them,
   in the side panel. `js/examples.js` has examples and warnings.
 - `js/commands-page.js` is the page "Käsud" with all blocks (`#kasud-plokid`) and all Python commands (`#kasud-python`).
-  `js/block-docs.js` explains the blocks. A new block in `js/blocks.js` needs a text there.
+  `js/block-list.js` draws the list of blocks, also for the side panel. `js/block-docs.js` explains the blocks. A new block in `js/blocks.js` needs a text there.
 - `js/help.js` is the help page (`#abi`): the project, the drone, connecting, safety, problems and the contact address.
 - `js/blocks.js` has the drone blocks and the Python code they make. `js/blocks-editor.js` shows them with
   [Blockly](https://github.com/RaspberryPiFoundation/blockly) (Apache 2.0), downloaded from jsDelivr only

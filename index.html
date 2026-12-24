@@ -209,6 +209,10 @@ drone.<b>land</b>()</code>
     <p class="message" role="alert"></p>
     <div class="page-head">
       <h2 id="commands-title"></h2>
+      <nav class="kinds" aria-label="Plokid või Python">
+        <a id="commands-blocks" href="#kasud-plokid">Plokid</a>
+        <a id="commands-python" href="#kasud-python">Python</a>
+      </nav>
       <span class="languages">
         <button data-language="et" aria-label="Eesti keeles">ET</button>
         <button data-language="en" aria-label="In English" lang="en">EN</button>
@@ -220,7 +224,7 @@ drone.<b>land</b>()</code>
         <input id="commands-search" type="search" autocomplete="off" spellcheck="false">
         <span id="commands-count" role="status"></span>
         <p id="commands-note"></p>
-        <pre class="example">from codrone_edu.drone import *
+        <pre class="example" id="commands-start">from codrone_edu.drone import *
 import time
 
 drone = Drone()

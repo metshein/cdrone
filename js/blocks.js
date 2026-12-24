@@ -94,7 +94,7 @@ export const CATEGORIES = [
 const START = { et: "programmi algus", en: "program start" };
 const WAIT = block("drone_wait", "oota %1 sekundit", "wait %1 seconds", [number("SECONDS", 1)], (a) => `time.sleep(${a.SECONDS})`);
 const FOREVER = { et: ["korda lõputult", "tee"], en: ["repeat forever", "do"] };
-const ALL = [WAIT, ...CATEGORIES.flatMap((c) => c.blocks)];
+export const ALL = [WAIT, ...CATEGORIES.flatMap((c) => c.blocks)];
 
 const shadow = (value) => ({ shadow: { type: "math_number", fields: { NUM: value } } });
 const text = (value) => ({ shadow: { type: "text", fields: { TEXT: value } } });

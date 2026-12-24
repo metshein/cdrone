@@ -1,4 +1,5 @@
 // End-to-end tests: the real page, real Python and library, simulated controller.
+import { blockSections } from "../js/block-docs.js";
 import { DOCS } from "../js/docs.js";
 import { FULL, nameOf } from "../js/docs-panel.js";
 import { exampleOf } from "../js/examples.js";
@@ -706,7 +707,7 @@ test("the help and the commands are pages of their own, in both languages", asyn
   assert(el("help-title").textContent === "Help" && el("help").lang === "en" && el("commands-title").textContent === "Commands", "English");
   choose("help", "et");
 
-  await go("kasud", "commands");
+  await go("kasud-python", "commands");
   assert(el("help").hidden && el("commands-title").textContent === "Käsud", "commands page");
   const shown = () => el("commands-text").querySelectorAll("dt").length;
   const all = shown();
@@ -716,6 +717,30 @@ test("the help and the commands are pages of their own, in both languages", asyn
   assert(shown() < all && el("commands-text").textContent.includes("get_height") && el("commands-count").textContent.startsWith("Leitud"), "search");
   type("");
   assert(shown() === all, "all commands again");
+
+  await go("kasud-plokid", "commands");
+  const blockPictures = () => [...el("commands-text").querySelectorAll(".block-picture svg")];
+  const sections = blockSections("et");
+  const blocksShown = sections.reduce((sum, s) => sum + s.items.length, 0);
+  await until(() => blockPictures().length === blocksShown + sections.length, "pictures of the blocks", 30000);
+  assert(blockPictures().every((svg) => svg.getBoundingClientRect().height > 15 && svg.getBoundingClientRect().width > 15), "empty picture");
+  const codes = [...el("commands-text").querySelectorAll(".in-python code, .block-example .example")].map((c) => c.textContent);
+  assert(codes.length === blockPictures().length && codes.every((c) => c && !/undefined|null/.test(c)), codes.join("|"));
+  assert(el("commands-text").textContent.includes("drone.move_forward(50)") && el("commands-start").hidden, "code of the blocks");
+  type("korgus");
+  await until(() => blockPictures().length === shown() && shown() > 0 && shown() < blocksShown, "search of the blocks", 3000);
+  type("");
+  choose("commands", "en");
+  await until(() => blockPictures().length > blocksShown && blockPictures()[0].textContent.replace(/\s/g, " ") === "take off", "English blocks", 15000);
+  choose("commands", "et");
+  // The examples made from the blocks are valid Python.
+  await go("programm", "editor");
+  await start(IMPORT + `import json
+for code in json.loads(${JSON.stringify(JSON.stringify(codes))}):
+    if code not in ("break", "continue"): compile(code, code, "exec")
+print("COMPILED")`);
+  await finished();
+  assert(output().includes("COMPILED"), output());
   await go("programm", "editor");
 });
 

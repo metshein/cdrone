@@ -1,9 +1,10 @@
-// The commands: the side panel with the beginner guide and the complete reference, and the page with all commands.
+// The Python commands: their search and the side panel with the beginner guide and the complete reference.
+// The page with all commands (commands-page.js) uses the same list.
 import { DOCS } from "./docs.js";
 import { exampleOf, warningOf } from "./examples.js";
 import { PARAMS, REFERENCE } from "./reference.js";
 
-const TEXTS = {
+export const TEXTS = {
   et: { warning: "Hoiatus: ", search: "Otsi, näiteks kõrgus", basic: "Algajale", full: "Kõik käsud", none: "Midagi ei leitud. Proovi lühemat sõna.", found: (n) => `Leitud: ${n}` },
   en: { warning: "Warning: ", search: "Search, for example height", basic: "Basics", full: "All commands", none: "Nothing found. Try a shorter word.", found: (n) => `Found: ${n}` },
 };
@@ -15,7 +16,7 @@ const basicItems = new Map(DOCS.flatMap((s) => s.items).map((item) => [nameOf(it
 export const FULL = REFERENCE.map((s) => ({ ...s, items: s.items.map((i) => (typeof i === "string" ? basicItems.get(i) : i)) }));
 
 // Lower case without accents, so that "korgus" also finds "kõrgus".
-const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 // Names of the arguments in "move(duration=None)".
 export const argumentsOf = (item) => [...item[0].slice(nameOf(item).length + 1, -1).replace(/"[^"]*"/g, "").matchAll(/(\w+)(?:=[^,]*)?(?:,|$)/g)].map((m) => m[1]);
@@ -32,7 +33,7 @@ export function search(query) {
   }).filter(Boolean);
 }
 
-function add(parent, tag, text = "", className = "") {
+export function add(parent, tag, text = "", className = "") {
   const element = document.createElement(tag);
   element.textContent = text;
   element.className = className;
@@ -63,7 +64,7 @@ function addItem(list, item, language, { withArguments, withExamples }) {
 }
 
 // Fills the box with sections of commands and returns the number of commands. A long list can start folded.
-function showSections(box, sections, language, { folded, ...options }) {
+export function showSections(box, sections, language, { folded, ...options }) {
   box.replaceChildren();
   for (const section of sections) {
     const part = add(box, folded ? "details" : "section");
@@ -111,35 +112,6 @@ export function setUpDocs() {
     $("docs-search").setAttribute("aria-label", texts.search);
     $("docs-basic").textContent = texts.basic;
     $("docs-full").textContent = texts.full;
-    render();
-  };
-}
-
-// The page with all commands. Returns a function that shows it in the given language.
-export function setUpCommands() {
-  let language = "et";
-  function render() {
-    const query = $("commands-search").value.trim();
-    const texts = TEXTS[language];
-    const sections = query ? search(query) : FULL;
-    const count = showSections($("commands-text"), sections, language, { folded: false, withArguments: true, withExamples: true });
-    $("commands-count").textContent = !query ? "" : count ? texts.found(count) : texts.none;
-    $("commands-topics").replaceChildren();
-    sections.forEach((section, i) => {
-      const id = `kasud-${i + 1}`;
-      $("commands-text").children[i].id = id;
-      add($("commands-topics"), "a", section.title[language]).href = "#" + id;
-    });
-  }
-  $("commands-search").addEventListener("input", render);
-  return (newLanguage) => {
-    language = newLanguage;
-    $("commands").lang = language;
-    $("commands-title").textContent = language === "et" ? "Käsud" : "Commands";
-    $("commands-note").textContent = language === "et" ? "Iga programm algab nende ridadega. Näited käivad nende järele, lõppu pane drone.close()."
-      : "Every program starts with these lines. The examples go after them, with drone.close() at the end.";
-    $("commands-search").placeholder = TEXTS[language].search;
-    $("commands-search").setAttribute("aria-label", TEXTS[language].search);
     render();
   };
 }

@@ -214,7 +214,7 @@ main > #side-panel { flex-grow: 2.4; }
 .reading .toolbar { min-height: 0; padding-block: 0; }
 .page { overflow: auto; padding: 24px 32px 40px; scroll-padding-top: 16px; }
 .page-head, .page-body { max-width: 1060px; margin: 0 auto; }
-.page-head { display: flex; align-items: center; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
 .page .page-head h2 { font: 700 2.4rem/1.1 var(--display); }
 .page-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; margin-top: 20px; }
 .page-body nav { position: sticky; top: 0; align-self: start; display: grid; gap: 2px; }
@@ -238,6 +238,20 @@ figure img { display: block; width: 100%; max-height: 640px; object-fit: contain
 .figures > :only-child img { width: auto; max-width: 100%; height: auto; }
 figcaption { margin-top: 6px; font-size: .92rem; color: var(--muted); }
 #help-text a { color: var(--link); font-weight: 600; overflow-wrap: anywhere; }
+.kinds { display: flex; padding: 4px; border-radius: 99px; background: var(--open); }
+.kinds a { padding: 8px 20px; border-radius: 99px; color: var(--link); font: 700 1.1rem/1.2 var(--display); text-decoration: none; }
+.kinds a[aria-current=true] { background: var(--accent); color: #fff; }
+/* The pictures of the blocks are copies made by Blockly. */
+.drawing { position: absolute; left: 0; top: 0; width: 1000px; height: 600px; visibility: hidden; pointer-events: none; }
+.block-picture { overflow-x: auto; }
+.block-picture > span { display: inline-block; padding: 6px 14px; border-radius: 6px; background: var(--open); font: 1rem system-ui, sans-serif; color: inherit; }
+.block-picture .injectionDiv { position: static; width: auto; height: auto; overflow: visible; pointer-events: none; }
+.block-picture svg { position: static; display: block; height: auto; background: none; }
+#commands-text .choices, #commands-text .in-python { margin: 4px 0 0; font-size: .92rem; color: var(--muted); }
+#commands-text .in-python code { display: inline-block; vertical-align: top; white-space: pre-wrap; line-height: inherit; }
+.block-example { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--line); }
+.block-example h3 { margin: 0; font: 700 1.2rem/1.2 var(--display); }
+.block-example .block-picture { margin: 12px 0; }
 #commands-text { margin-top: 16px; }
 #commands-note { margin: 14px 0 0; }
 #commands .page-body > div > .example { background: var(--panel); }

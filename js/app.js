@@ -11,7 +11,8 @@ import { BlocksEditor } from "./blocks-editor.js";
 import { setUpFileBar } from "./file-bar.js";
 import { versionText } from "./library.js";
 import { setUpTheme } from "./theme.js";
-import { setUpCommands, setUpDocs } from "./docs-panel.js";
+import { setUpCommands } from "./commands-page.js";
+import { setUpDocs } from "./docs-panel.js";
 import { setUpHelp } from "./help.js";
 
 const USB_FILTERS = [{ usbVendorId: 1155 }]; // CoDrone EDU controller
@@ -139,7 +140,7 @@ $("flight-reset").addEventListener("click", () => {
 
 // Side panel: console, flight and help.
 const showDocs = setUpDocs();
-const showCommands = setUpCommands();
+const commands = setUpCommands((items) => blocks.draw(items), () => isBlocks());
 const showHelp = setUpHelp();
 function showTab(name) {
   showPanel("side", true);
@@ -159,9 +160,9 @@ function setLanguage(language) {
   localStorage.setItem(LANGUAGE_KEY, language);
   for (const button of document.querySelectorAll("[data-language]")) button.setAttribute("aria-pressed", button.dataset.language === language);
   showDocs(language);
-  showCommands(language);
-  showHelp(language);
   blocks.language = language;
+  commands.show(language);
+  showHelp(language);
   if (isBlocks() && blocks.ready) showBlocks(); // the blocks change their language too
 }
 $("tab-console").addEventListener("click", () => showTab("console"));
@@ -247,6 +248,7 @@ function showView() {
     droneView.open();
     askDrone();
   } else if (reading) {
+    if (view === "kasud") commands.open(location.hash);
     // Hidden topics cannot be scrolled to by the browser itself.
     (document.getElementById(location.hash.slice(1)) ?? $(view === "abi" ? "help-title" : "commands-title")).scrollIntoView();
   } else if (!fileShown) {

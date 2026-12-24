@@ -30,7 +30,8 @@ After Robolink has agreed to the use of the library. Try it in one real lesson. 
 
 Built, see "The simulated flight" in the README. Compare it with a real drone when one is available.
 
-- Our own simplified drone model, made in code. No Robolink models, logo or design.
+- Our own model of the CoDrone EDU, made in code from photos. Robolink agreed to the use of the look in a
+  conversation, so the written agreement must name the look, the name and the logo.
 - A "Lend" tab in the side panel opens when a program is run in the simulator. The console stays available.
 - A room with a floor grid, the drone, its shadow and its path. The camera can be turned and the drone put back to the start.
 - The simulator calculates the position, so height and wall distance sensors give matching values.

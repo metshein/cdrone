@@ -54,7 +54,7 @@ The server must send `.js` files as `text/javascript`.
 - `js/simulator.js` is the simulated controller. It turns packets into calls of `js/flight-model.js`,
   which calculates the movement and the sensor values and knows nothing about drawing.
 - `js/flight-view.js` draws the simulated flight in the "Lend" tab, never a real flight. `js/drone-model.js` is
-  our own drone model, separate so that other pages can use it. [Three.js](https://github.com/mrdoob/three.js)
+  our own drawing of the CoDrone EDU, made from photos and used on the front page too. It contains no files from Robolink. [Three.js](https://github.com/mrdoob/three.js)
   0.185.1 (MIT) is downloaded from jsDelivr when the front page or the tab is first opened. Its addresses and checksums are in the
   import map of `index.html`; change all of them together. 0.185 is the last version with minified files.
   If the 3D view fails, programs still run and the tab says so.

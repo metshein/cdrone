@@ -90,7 +90,7 @@ export class FlightView {
     const update = (seconds) => {
       const model = this.#model;
       const { object } = drone;
-      place(object, model.x, model.y, model.z + 0.025); // the feet are on the floor
+      place(object, model.x, model.y, model.z + 0.019); // the feet are on the floor
       const flip = model.flip ? { [model.flip.axis]: model.flipAngle } : {};
       object.rotation.y = model.heading * LEAN;
       object.rotation.z = -(model.lean.forward + (flip.forward ?? 0)) * LEAN;
@@ -102,7 +102,7 @@ export class FlightView {
       shadow.scale.setScalar(1 + model.z * 0.4);
       shadow.material.opacity = 0.45 / (1 + model.z);
 
-      [...model.path, [model.x, model.y, model.z]].forEach(([x, y, z], i) => points.setXYZ(i, x, z + 0.025, -y));
+      [...model.path, [model.x, model.y, model.z]].forEach(([x, y, z], i) => points.setXYZ(i, x, z + 0.019, -y));
       path.geometry.setDrawRange(0, model.path.length + 1);
       points.needsUpdate = true;
 

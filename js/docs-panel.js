@@ -1,20 +1,22 @@
-// The help panel: the beginner guide, the complete reference and search over both.
+// The Python commands: their search and the side panel with the beginner guide and the complete reference.
+// The page with all commands (commands-page.js) uses the same list.
 import { DOCS } from "./docs.js";
+import { exampleOf, warningOf } from "./examples.js";
 import { PARAMS, REFERENCE } from "./reference.js";
 
-const TEXTS = {
-  et: { search: "Otsi, näiteks kõrgus", basic: "Algajale", full: "Kõik käsud", none: "Midagi ei leitud. Proovi lühemat sõna.", found: (n) => `Leitud: ${n}` },
-  en: { search: "Search, for example height", basic: "Basics", full: "All commands", none: "Nothing found. Try a shorter word.", found: (n) => `Found: ${n}` },
+export const TEXTS = {
+  et: { warning: "Hoiatus: ", search: "Otsi, näiteks kõrgus", blocks: "Plokid", basic: "Algajale", full: "Kõik käsud", none: "Midagi ei leitud. Proovi lühemat sõna.", found: (n) => `Leitud: ${n}` },
+  en: { warning: "Warning: ", search: "Search, for example height", blocks: "Blocks", basic: "Basics", full: "All commands", none: "Nothing found. Try a shorter word.", found: (n) => `Found: ${n}` },
 };
 const $ = (id) => document.getElementById(id);
-const nameOf = (item) => item[0].split("(")[0];
+export const nameOf = (item) => item[0].split("(")[0];
 
 // The reference with the commands shared with the beginner guide filled in.
 const basicItems = new Map(DOCS.flatMap((s) => s.items).map((item) => [nameOf(item), item]));
 export const FULL = REFERENCE.map((s) => ({ ...s, items: s.items.map((i) => (typeof i === "string" ? basicItems.get(i) : i)) }));
 
 // Lower case without accents, so that "korgus" also finds "kõrgus".
-const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const plain = (text) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 // Names of the arguments in "move(duration=None)".
 export const argumentsOf = (item) => [...item[0].slice(nameOf(item).length + 1, -1).replace(/"[^"]*"/g, "").matchAll(/(\w+)(?:=[^,]*)?(?:,|$)/g)].map((m) => m[1]);
@@ -31,7 +33,7 @@ export function search(query) {
   }).filter(Boolean);
 }
 
-function add(parent, tag, text = "", className = "") {
+export function add(parent, tag, text = "", className = "") {
   const element = document.createElement(tag);
   element.textContent = text;
   element.className = className;
@@ -39,65 +41,89 @@ function add(parent, tag, text = "", className = "") {
   return element;
 }
 
-function addItem(list, item, language, withArguments) {
+function addItem(list, item, language, { withArguments, withExamples }) {
   const index = language === "et" ? 0 : 1;
   add(list, "dt", "drone." + item[0]);
   const description = add(list, "dd", item[1 + index]);
   const names = withArguments ? argumentsOf(item) : [];
-  if (!names.length) return;
-  const box = add(description, "ul");
+  const box = names.length ? add(description, "ul") : null;
   for (const name of names) {
     const line = add(box, "li");
     add(line, "code", name);
     line.append(": " + PARAMS[item[3]?.[name] ?? name][index]);
   }
+  if (!withExamples) return;
+  const warning = warningOf(nameOf(item));
+  if (warning) {
+    const line = add(description, "p", "", "warning");
+    add(line, "strong", TEXTS[language].warning);
+    line.append(warning[index]);
+  }
+  const example = exampleOf(nameOf(item));
+  if (example) add(description, "pre", example, "example");
 }
 
-// Returns a function that shows the panel in the given language.
-export function setUpDocs() {
+// Fills the box with sections of commands and returns the number of commands. A long list can start folded.
+export function showSections(box, sections, language, { folded, ...options }) {
+  box.replaceChildren();
+  for (const section of sections) {
+    const part = add(box, folded ? "details" : "section");
+    add(folded ? add(part, "summary") : part, "h2", section.title[language]);
+    if (section.text) add(part, "p", section.text[language]);
+    if (section.items.length) {
+      const list = add(part, "dl");
+      for (const item of section.items) addItem(list, item, language, options);
+    }
+    if (section.example) add(part, "pre", section.example, "example");
+  }
+  return sections.reduce((sum, s) => sum + (s.items.length || 1), 0);
+}
+
+// The side panel. showBlocks is made by makeBlockList(). Returns { show(language), open(withBlocks), refresh() }: open is
+// called with the kind of the open program and refresh when the panel becomes visible.
+export function setUpDocs(showBlocks) {
   let language = "et";
-  let full = false;
+  let withBlocks = false;
+  let choice = "basic"; // or "full" or "blocks"
+  let old = false; // the blocks are drawn only when they are seen
 
   function render() {
     const texts = TEXTS[language];
     const query = $("docs-search").value.trim();
-    const sections = query ? search(query) : full ? FULL : DOCS;
-    const folded = full && !query; // the complete reference is long, so it starts as a list of topics
-    $("docs-text").replaceChildren();
-    for (const section of sections) {
-      const box = add($("docs-text"), folded ? "details" : "section");
-      add(folded ? add(box, "summary") : box, "h2", section.title[language]);
-      if (section.text) add(box, "p", section.text[language]);
-      if (section.items.length) {
-        const list = add(box, "dl");
-        for (const item of section.items) addItem(list, item, language, full || query);
-      }
-      if (section.example) add(box, "pre", section.example, "example");
+    old = choice === "blocks" && $("docs").hidden;
+    if (!old) {
+      const count = choice === "blocks" ? showBlocks($("docs-text"), query, language, true).reduce((sum, s) => sum + s.items.length, 0)
+        : showSections($("docs-text"), query ? search(query) : choice === "full" ? FULL : DOCS, language, { folded: choice === "full" && !query, withArguments: choice === "full" || query });
+      $("docs-count").textContent = !query ? "" : count ? texts.found(count) : texts.none;
+      $("docs-text").scrollTop = 0;
     }
-    const count = sections.reduce((sum, s) => sum + (s.items.length || 1), 0);
-    $("docs-count").textContent = !query ? "" : count ? texts.found(count) : texts.none;
-    $("docs-text").scrollTop = 0;
-    $("docs-basic").setAttribute("aria-pressed", !full && !query);
-    $("docs-full").setAttribute("aria-pressed", full && !query);
+    $("docs-blocks").hidden = !withBlocks;
+    for (const name of ["blocks", "basic", "full"]) $("docs-" + name).setAttribute("aria-pressed", name === choice && (!query || name === "blocks"));
   }
 
   function choose(value) {
-    full = value;
+    choice = value;
     $("docs-search").value = "";
     render();
   }
   $("docs-search").addEventListener("input", render);
-  $("docs-basic").addEventListener("click", () => choose(false));
-  $("docs-full").addEventListener("click", () => choose(true));
+  for (const name of ["blocks", "basic", "full"]) $("docs-" + name).addEventListener("click", () => choose(name));
 
-  return (newLanguage) => {
-    language = newLanguage;
-    const texts = TEXTS[language];
-    $("docs").lang = language;
-    $("docs-search").placeholder = texts.search;
-    $("docs-search").setAttribute("aria-label", texts.search);
-    $("docs-basic").textContent = texts.basic;
-    $("docs-full").textContent = texts.full;
-    render();
+  return {
+    show(newLanguage) {
+      language = newLanguage;
+      const texts = TEXTS[language];
+      $("docs").lang = language;
+      $("docs-search").placeholder = texts.search;
+      $("docs-search").setAttribute("aria-label", texts.search);
+      for (const name of ["blocks", "basic", "full"]) $("docs-" + name).textContent = texts[name];
+      render();
+    },
+    open(value) {
+      if (value === withBlocks) return;
+      withBlocks = value;
+      choose(withBlocks ? "blocks" : "basic");
+    },
+    refresh() { if (old) render(); },
   };
 }

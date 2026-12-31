@@ -1,11 +1,15 @@
 // Connection to the controller. Owns the serial port and the Land / Stop sequences,
 // so they work no matter what the user's Python program is doing.
-import { packets, PacketParser, parseState, isAirborne, Flight } from "./packet.js";
+import { packets, PacketParser, parseCounts, parseDroneCode, parseState, isAirborne, Flight } from "./packet.js";
 
+const SILENCE = 5000; // ms without an answer, after which the drone counts as switched off
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class ControllerLink extends EventTarget {
   state = null; // last known { flight, battery }
+  counts = null; // last known { flightTime, takeoffs, landings, accidents }
+  code = null; // short code of the drone
+  #heard = -Infinity;
   #port;
   #writer;
   #reader;
@@ -18,6 +22,7 @@ export class ControllerLink extends EventTarget {
   }
 
   get connected() { return this.#open; }
+  get answering() { return this.#open && performance.now() - this.#heard < SILENCE; }
   get airborne() { return this.state !== null && isAirborne(this.state.flight); }
 
   async open() {
@@ -96,9 +101,12 @@ export class ControllerLink extends EventTarget {
         if (done) break;
         this.dispatchEvent(new CustomEvent("data", { detail: value }));
         for (const packet of parser.push(value)) {
+          this.counts = parseCounts(packet) ?? this.counts;
+          this.code = parseDroneCode(packet) ?? this.code; // another drone can be paired with the same controller
           const state = parseState(packet);
           if (!state) continue;
           this.state = state;
+          this.#heard = performance.now();
           this.dispatchEvent(new Event("state"));
         }
       }

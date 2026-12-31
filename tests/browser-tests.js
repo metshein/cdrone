@@ -1,6 +1,8 @@
 // End-to-end tests: the real page, real Python and library, simulated controller.
+import { blockSections } from "../js/block-docs.js";
 import { DOCS } from "../js/docs.js";
-import { FULL } from "../js/docs-panel.js";
+import { FULL, nameOf } from "../js/docs-panel.js";
+import { exampleOf } from "../js/examples.js";
 import { OMITTED } from "../js/reference.js";
 import { SimulatedPort } from "../js/simulator.js";
 
@@ -141,7 +143,7 @@ test("every documented command exists in the library with the same arguments", a
   const items = [...DOCS, ...FULL].flatMap((s) => s.items);
   const calls = items.map(([call]) => call);
   const alsoNamed = items.flatMap(([, et]) => et.match(/\w+_pressed/g) ?? []).map((name) => name + "()");
-  const examples = [...DOCS, ...FULL].map((s) => s.example).filter(Boolean);
+  const examples = [...[...DOCS, ...FULL].map((s) => s.example), ...items.map((i) => exampleOf(nameOf(i)))].filter(Boolean);
   await start(IMPORT + `import ast, inspect, json, re
 calls, examples = json.loads(${JSON.stringify(JSON.stringify([[...calls, ...alsoNamed], examples]))})
 bad = []
@@ -163,6 +165,22 @@ print("MISSING", [n for n in public if n not in known and not omitted.match(n)])
 print("CHECKED", len(calls), "BAD", bad)`);
   await finished();
   assert(output().includes(`CHECKED ${calls.length + alsoNamed.length} BAD []`) && output().includes("MISSING []"), output());
+});
+
+test("the examples of the commands run", async () => {
+  // The flying ones would take minutes; those with sleep and drawing are slow too.
+  const slow = /takeoff|sleep|canvas|set_motor_speed|\.(close|disconnect|pair|connect)\(/;
+  const examples = [...new Set(FULL.flatMap((s) => s.items).map((i) => exampleOf(nameOf(i))).filter((e) => e && !slow.test(e)))];
+  await start(IMPORT + `import json, time
+drone = Drone()
+drone.pair()
+bad = []
+for example in json.loads(${JSON.stringify(JSON.stringify(examples))}):
+    try: exec(example, {**globals()})
+    except Exception as error: bad.append((example, repr(error)))
+print("EXAMPLES", bad)`);
+  await finished(60000);
+  assert(examples.length > 70 && output().includes("EXAMPLES []"), examples.length + output().slice(-800));
 });
 
 test("programs run without the 3D view", async () => {
@@ -275,6 +293,22 @@ test("documentation opens in both languages and Run returns to the console", asy
   await start("print('HELLO')");
   await finished();
   assert(!el("output").hidden && output().includes("HELLO"), output());
+});
+
+test("the side panel explains the blocks while a block program is open", async () => {
+  await newBlocks("Seletused");
+  el("tab-docs").click();
+  const pictures = () => el("docs-text").querySelectorAll(".block-picture svg").length;
+  const all = blockSections("et").reduce((sum, s) => sum + s.items.length + 1, 0);
+  await until(() => pictures() === all, "pictures in the panel", 15000);
+  assert(!el("docs-blocks").hidden && el("docs-text").querySelector("details:not([open])") && app().blocks.ready, "folded blocks");
+  el("docs-search").value = "korgus";
+  el("docs-search").dispatchEvent(new Event("input"));
+  await until(() => pictures() > 0 && pictures() < all, "search of the blocks", 3000);
+  el("docs-full").click();
+  assert(el("docs-text").textContent.includes("drone.get_height("), "Python commands");
+  openPython();
+  assert(el("docs-blocks").hidden && el("docs-text").textContent.includes("drone.takeoff()"), "Python program");
 });
 
 test("the documented distance moves and waypoints run", async () => {
@@ -496,7 +530,8 @@ test("a block program flies, is saved and becomes a Python program", async () =>
   app().port.received.length = 0;
   el("run").click();
   await finished(40000);
-  assert(commands().includes(TAKEOFF) && commands().includes(LAND) && !commands().includes(STOP) && output().includes("Programm lõppes."), output());
+  assert(commands().includes(TAKEOFF) && commands().includes(LAND) && !commands().includes(STOP), commands().join(" "));
+  await until(() => output().includes("Programm lõppes."), "message after the program", 2000);
 
   const home = [editorBlocks().scrollX, editorBlocks().scrollY];
   editorBlocks().scroll(home[0] - 200, home[1] - 100);
@@ -564,7 +599,7 @@ test("side panels close and open, and Run and errors open the console", async ()
 
 test("a program is tried in the simulator while the controller stays connected", async () => {
   const page = document.createElement("iframe");
-  page.src = "../index.html";
+  page.src = "../index.html#programm";
   page.width = 1000;
   page.height = 600;
   document.body.append(page);
@@ -575,18 +610,19 @@ test("a program is tried in the simulator while the controller stays connected",
   const port = new SimulatedPort(); // stands for the real controller and drone
   Object.defineProperty(page.contentWindow.navigator, "serial", { value: { requestPort: async () => port }, configurable: true });
   const flown = () => port.received.filter((p) => p.type === 0x11 || p.type === 0x10).length;
-  const simulating = () => page.contentDocument.body.classList.contains("simulated") && !get("simulated").hidden && !get("tab-flight").hidden;
+  const simulating = () => !get("flight").hidden && text().includes("Simulatsioon: päris droon ei liigu.");
   const loaded3d = () => page.contentWindow.performance.getEntriesByType("resource").some((e) => e.name.includes("/three"));
   page.contentDocument.querySelector(".CodeMirror").CodeMirror.setValue(IMPORT + "drone = Drone()\ndrone.pair()\ndrone.takeoff()\nprint('UP', drone.get_height())");
 
   await wait(() => !get("simulate").disabled, "simulator without a controller", 60000);
-  assert(get("run").disabled && !simulating() && !loaded3d(), "wrong start");
+  assert(get("run").disabled && !simulating() && !loaded3d() && !get("land").offsetWidth, "wrong start");
   get("connect").click();
   await wait(() => get("battery").textContent === "Aku 87%" && !get("run").disabled, "connection");
   const before = flown();
   get("simulate").click();
   await wait(() => /UP \d/.test(text()), "simulated flight");
-  assert(simulating() && loaded3d() && get("battery").textContent === "", "it does not look like a simulator");
+  assert(simulating() && loaded3d(), "the simulated flight is not shown");
+  assert(get("battery").textContent === "Aku 87%" && get("simulated").hidden, "the page around the flight changed");
   assert(flown() === before && port.flight === 0x10, "the program reached the real drone");
   get("land").click();
   await wait(() => port.commands.some((c) => c.join() === LAND), "Land reaches the real drone too", 1000);
@@ -594,11 +630,70 @@ test("a program is tried in the simulator while the controller stays connected",
   await wait(() => !get("run").disabled, "Run", 60000);
   get("run").click();
   await wait(() => port.commands.some((c) => c.join() === TAKEOFF), "real flight");
-  assert(!simulating() && get("flight").hidden, "a real flight looks like a simulator");
+  assert(!simulating() && get("flight").hidden && get("tab-flight").disabled, "a real flight looks like a simulation");
   await wait(() => text().includes("Droon võib olla veel õhus"), "end of the real flight");
   get("simulate").click();
   await wait(() => text().includes("Päris droon on õhus"), "refusal", 2000);
+  assert(get("land").offsetWidth && get("stop").offsetWidth, "Land and Stop are not visible");
   assert(!simulating(), "the simulator started while the real drone was in the air");
+  page.remove();
+});
+
+test("the front page shows the drone, opens programs and connects again after a reload", async () => {
+  const page = document.createElement("iframe");
+  page.width = 1000;
+  page.height = 600;
+  document.body.append(page);
+  const get = (id) => page.contentDocument.getElementById(id);
+  const wait = (check, what, ms = 15000) => until(check, `${what}: ${get("drone-status")?.textContent}`, ms);
+  let port; // stands for the real controller
+  const plugIn = async () => {
+    port = new SimulatedPort();
+    port.getInfo = () => ({ usbVendorId: 1155 });
+    return port;
+  };
+  const serial = { requestPort: plugIn, getPorts: async () => [await plugIn()] };
+  // Loads the page and replaces its serial interface before its scripts run.
+  async function load(begin) {
+    const old = page.contentDocument;
+    const loaded = new Promise((resolve) => { page.onload = resolve; });
+    begin();
+    while (page.contentDocument === old || page.contentWindow.location.href === "about:blank") await sleep(1);
+    Object.defineProperty(page.contentWindow.navigator, "serial", { value: serial, configurable: true });
+    await loaded;
+  }
+
+  await load(() => { page.src = "../index.html"; });
+  assert(!get("home").hidden && get("editor").hidden && get("drone-status").textContent === "Tere tulemast!" && get("skip").offsetWidth && get("how").offsetWidth, "wrong start");
+  assert(!port && get("drone-battery").textContent === "–" && get("home-connect").offsetWidth, "numbers or connect button");
+  await wait(() => get("drone-view").querySelector("canvas"), "3D drone");
+  await wait(() => get("callout").classList.contains("on"), "text about a part of the drone", 20000);
+  assert(get("callout").textContent.includes("Eesmine kaugusandur") && !get("callout").querySelector("path").getAttribute("d").includes("NaN"), get("callout").textContent);
+  get("home-connect").click();
+  await wait(() => get("drone-time").textContent === "12 min", "drone numbers");
+  const numbers = ["battery", "code", "takeoffs", "landings", "accidents"].map((name) => get("drone-" + name).textContent).join();
+  assert(numbers === "87%,A37B,12,11,1" && get("drone-status").textContent === "Droon on valmis!" && get("skip").hidden && get("how").hidden, numbers);
+  assert(get("land").offsetWidth && get("stop").offsetWidth, "Land and Stop are not visible");
+
+  get("choose-blocks").click();
+  await wait(() => get("blocks").querySelector(".blocklySvg"), "blocks", 30000);
+  assert(get("home").hidden && get("file-title").textContent.endsWith(".plokid"), "the block editor is not open");
+  assert(get("battery").textContent === "Aku 87%", "the connection was lost");
+  const before = port;
+  await load(() => page.contentWindow.location.reload());
+  await wait(() => get("battery").textContent === "Aku 87%", "connection after a reload");
+  assert(port !== before && !get("editor").hidden, "the editor is not open after a reload");
+
+  page.contentDocument.querySelector("h1 a").click();
+  await wait(() => !get("home").hidden, "front page");
+  get("choose-python").click();
+  await wait(() => get("file-title").textContent.endsWith(".py") && get("blocks").hidden, "Python editor");
+  get("connect").click();
+  await wait(() => get("connect").textContent.includes("Ühenda pult"), "disconnection");
+  port = null;
+  await load(() => page.contentWindow.location.reload());
+  await sleep(200);
+  assert(!port, "connected by itself after the user disconnected");
   page.remove();
 });
 
@@ -608,6 +703,77 @@ test("unplugging the cable ends the program", async () => {
   app().port.unplug();
   await until(() => output().includes("Ühendus puldiga katkes"), "message", 1000);
   assert(!app().runner.running && el("land").disabled, "page still looks connected");
+});
+
+test("the help and the commands are pages of their own, in both languages", async () => {
+  const page = frame.contentWindow;
+  const go = async (hash, id) => { page.location.hash = hash; await until(() => !el(id).hidden, hash, 2000); };
+  const choose = (id, language) => el(id).querySelector(`[data-language=${language}]`).click();
+  const type = (query) => { el("commands-search").value = query; el("commands-search").dispatchEvent(new Event("input")); };
+
+  await go("abi-kontakt", "help");
+  assert(el("editor").hidden && el("home").hidden && el("commands").hidden && el("help").scrollTop > 100, "not at the topic");
+  assert(el("help-topics").children.length === el("help-text").children.length, "help topics");
+  const pictures = [...el("help-text").querySelectorAll("img")];
+  await Promise.all(pictures.map((image) => image.decode()));
+  assert(pictures.length > 15 && pictures.every((i) => i.naturalWidth === Number(i.getAttribute("width")) && i.naturalHeight === Number(i.getAttribute("height"))), "pictures or their sizes");
+  const mail = el("abi-kontakt").querySelector("a");
+  assert(mail.href === `mailto:${mail.textContent}`, mail.href);
+  choose("help", "en");
+  assert(el("help-title").textContent === "Help" && el("help").lang === "en" && el("commands-title").textContent === "Commands", "English");
+  choose("help", "et");
+
+  await go("kasud-python", "commands");
+  assert(el("help").hidden && el("commands-title").textContent === "Käsud", "commands page");
+  const shown = () => el("commands-text").querySelectorAll("dt").length;
+  const all = shown();
+  assert(all === FULL.flatMap((s) => s.items).length && el("commands-topics").children.length === FULL.length, "all commands");
+  assert(el("commands-text").querySelectorAll("dd .example").length > 150 && el("commands-text").querySelector(".warning"), "examples and warnings");
+  type("korgus");
+  assert(shown() < all && el("commands-text").textContent.includes("get_height") && el("commands-count").textContent.startsWith("Leitud"), "search");
+  type("");
+  assert(shown() === all, "all commands again");
+
+  await go("kasud-plokid", "commands");
+  const blockPictures = () => [...el("commands-text").querySelectorAll(".block-picture svg")];
+  const sections = blockSections("et");
+  const blocksShown = sections.reduce((sum, s) => sum + s.items.length, 0);
+  await until(() => blockPictures().length === blocksShown + sections.length, "pictures of the blocks", 30000);
+  assert(blockPictures().every((svg) => svg.getBoundingClientRect().height > 15 && svg.getBoundingClientRect().width > 15), "empty picture");
+  const codes = [...el("commands-text").querySelectorAll(".in-python code, .block-example .example")].map((c) => c.textContent);
+  assert(codes.length === blockPictures().length && codes.every((c) => c && !/undefined|null/.test(c)), codes.join("|"));
+  assert(el("commands-text").textContent.includes("drone.move_forward(50)") && el("commands-start").hidden, "code of the blocks");
+  type("korgus");
+  await until(() => blockPictures().length === shown() && shown() > 0 && shown() < blocksShown, "search of the blocks", 3000);
+  type("");
+  choose("commands", "en");
+  await until(() => blockPictures().length > blocksShown && blockPictures()[0].textContent.replace(/\s/g, " ") === "take off", "English blocks", 15000);
+  choose("commands", "et");
+  // The examples made from the blocks are valid Python.
+  await go("programm", "editor");
+  await start(IMPORT + `import json
+for code in json.loads(${JSON.stringify(JSON.stringify(codes))}):
+    if code not in ("break", "continue"): compile(code, code, "exec")
+print("COMPILED")`);
+  await finished();
+  assert(output().includes("COMPILED"), output());
+  await go("programm", "editor");
+});
+
+test("the dark look can be chosen and is remembered", async () => {
+  await newBlocks("Tume");
+  const root = frame.contentDocument.documentElement;
+  const colour = (selector, name) => frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector(selector))[name];
+  const colours = () => [colour("body", "backgroundColor"), colour("#docs-text", "backgroundColor"), colour("#blocks .blocklySvg", "backgroundColor"), colour("#stop", "backgroundColor")];
+  const first = root.dataset.theme;
+  const before = colours();
+  el("theme").click();
+  const after = colours();
+  assert(root.dataset.theme !== first && frame.contentWindow.localStorage.getItem("cdrone.theme") === root.dataset.theme, "not remembered");
+  assert([0, 1, 2].every((i) => before[i] !== after[i]) && before[3] === after[3], `${before} / ${after}`);
+  el("theme").click();
+  assert(root.dataset.theme === first && colours().join() === before.join(), "the first look did not return");
+  openPython();
 });
 
 // The runner splits the tests into parts that run at the same time. Every part connects first.

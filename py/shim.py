@@ -115,23 +115,26 @@ def sleep(seconds):
             return
 
 
-# Button functions such as l1_pressed() read this list without sleeping,
-# so reading it must let new data in.
-def _get_button_data(self):
-    if not _pumping and self in _active:
-        sleep(0.001)
-    return self.__dict__["button_data"]
+# Button and joystick functions such as l1_pressed() read these lists without
+# sleeping, so reading them must let new data in.
+def _live_data(name):
+    def get(self):
+        if not _pumping and self in _active:
+            sleep(0.001)
+        return self.__dict__[name]
 
+    def set_(self, value):
+        self.__dict__[name] = value
 
-def _set_button_data(self, value):
-    self.__dict__["button_data"] = value
+    return property(get, set_)
 
 
 def _input(prompt=""):
     raise RuntimeError("input() is not supported on this page yet.")
 
 
-drone_module.Drone.button_data = property(_get_button_data, _set_button_data)
+drone_module.Drone.button_data = _live_data("button_data")
+drone_module.Drone.joystick_data = _live_data("joystick_data")
 drone_module.Thread = ReceiveThread
 drone_module.sleep = sleep
 time.sleep = sleep

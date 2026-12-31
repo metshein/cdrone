@@ -2,9 +2,14 @@
 import { ControllerLink } from "./link.js";
 import { PythonRunner } from "./runner.js";
 import { SimulatedPort } from "./simulator.js";
+import { BLOCKS, cleanName, extensionOf, FileStore } from "./files.js";
+import { BlocksEditor } from "./blocks-editor.js";
+import { setUpFileBar } from "./file-bar.js";
+import { setUpDocs } from "./docs-panel.js";
 
 const USB_FILTERS = [{ usbVendorId: 1155 }]; // CoDrone EDU controller
-const STORAGE_KEY = "cdrone.program";
+const LANGUAGE_KEY = "cdrone.language";
+const CLOSED_KEY = "cdrone.closed."; // + panel name
 const MAX_OUTPUT = 50000; // characters kept on the page
 const EXAMPLE = `from codrone_edu.drone import *
 
@@ -28,12 +33,113 @@ const runner = new PythonRunner((bytes) => { programSentData = true; return link
 
 // Editor. If the CDN is unavailable, the plain text area still works.
 const textarea = $("code");
-textarea.value = localStorage.getItem(STORAGE_KEY) ?? EXAMPLE;
 const editor = window.CodeMirror?.fromTextArea(textarea, { mode: "python", lineNumbers: true, indentUnit: 4 });
 editor?.setOption("extraKeys", { Tab: (cm) => cm.execCommand(cm.somethingSelected() ? "indentMore" : "insertSoftTab") });
-const getCode = () => (editor ?? { getValue: () => textarea.value }).getValue();
-const save = () => localStorage.setItem(STORAGE_KEY, getCode());
+const isBlocks = () => extensionOf(store.current) === BLOCKS;
+const getCode = () => (isBlocks() ? blocks.code() : editor ? editor.getValue() : textarea.value);
+
+const store = new FileStore(localStorage, EXAMPLE);
+const blocks = new BlocksEditor($("blocks"), $("blocks-form"), () => { save(); showMadeCode(); }, fail);
+
+// Read-only view of the Python code made from blocks.
+const madeCode = window.CodeMirror?.fromTextArea($("made-code-text"), { mode: "python", lineNumbers: true, readOnly: true });
+function showMadeCode() {
+  const code = blocks.code();
+  if (madeCode) madeCode.setValue(code);
+  else $("made-code-text").value = code;
+}
+
+// Shows a Python program; the undo history does not carry over from the previous one.
+function showCode(code) {
+  if (editor) editor.swapDoc(window.CodeMirror.Doc(code, "python"));
+  else textarea.value = code;
+}
+
+async function showBlocks() {
+  $("blocks").hidden = true;
+  $("blocks-status").hidden = false;
+  $("blocks-status").textContent = "Plokid laadivad...";
+  try {
+    const opened = blocks.open(store.read(store.current));
+    refresh(); // Run is not possible until the blocks are open
+    $("blocks").hidden = false; // Blockly measures the box
+    if (!(await opened)) return;
+    $("blocks-status").hidden = true;
+    blocks.resize(); // the message is gone, so there is more room
+    showMadeCode();
+  } catch (error) {
+    $("blocks").hidden = true;
+    $("blocks-status").textContent = "Plokiprogrammi ei saanud avada.";
+    fail(`Plokiprogrammi ei saanud avada: ${error.message}`);
+  }
+  refresh();
+}
+
+// Shows the current program in the editor of its kind.
+function showFile() {
+  const withBlocks = isBlocks();
+  (editor?.getWrapperElement() ?? textarea).hidden = withBlocks;
+  $("tab-code").hidden = !withBlocks;
+  if (withBlocks) return showBlocks();
+  blocks.close();
+  $("blocks").hidden = $("blocks-status").hidden = true;
+  if (!$("made-code").hidden) showTab("console");
+  showCode(store.read(store.current));
+  refresh();
+}
+
+function save() {
+  try {
+    store.write(store.current, isBlocks() ? blocks.content() : getCode());
+  } catch (error) {
+    fail(`Programmi ei saanud brauserisse salvestada. Salvesta see arvutisse. (${error.message})`);
+  }
+}
 editor ? editor.on("change", save) : textarea.addEventListener("input", save);
+const addFile = setUpFileBar(store, showFile, (text) => fail(text));
+$("make-python").addEventListener("click", () => { if (blocks.ready) addFile(cleanName(store.current), blocks.code()); });
+
+// The panels on both sides of the editor can be closed.
+function showPanel(name, open) {
+  $(name + "-panel").hidden = !open;
+  $("toggle-" + name).setAttribute("aria-expanded", open);
+  editor?.refresh(); // the width of the editor changed
+  blocks.resize();
+}
+for (const name of ["files", "side"]) {
+  showPanel(name, localStorage.getItem(CLOSED_KEY + name) === null);
+  $("toggle-" + name).addEventListener("click", () => {
+    const open = $(name + "-panel").hidden;
+    showPanel(name, open);
+    if (open) localStorage.removeItem(CLOSED_KEY + name);
+    else localStorage.setItem(CLOSED_KEY + name, "1");
+  });
+}
+
+// Side panel: console and help.
+const showDocs = setUpDocs();
+function showTab(name) {
+  showPanel("side", true);
+  for (const [tab, panel] of [["console", "output"], ["docs", "docs"], ["code", "made-code"]]) {
+    $("tab-" + tab).setAttribute("aria-selected", tab === name);
+    $(panel).hidden = tab !== name;
+  }
+  $("languages").hidden = name === "console";
+  madeCode?.refresh();
+}
+
+function setLanguage(language) {
+  localStorage.setItem(LANGUAGE_KEY, language);
+  for (const button of $("languages").children) button.setAttribute("aria-pressed", button.dataset.language === language);
+  showDocs(language);
+  blocks.language = language;
+  if (isBlocks() && blocks.ready) showBlocks(); // the blocks change their language too
+}
+$("tab-console").addEventListener("click", () => showTab("console"));
+$("tab-docs").addEventListener("click", () => showTab("docs"));
+$("tab-code").addEventListener("click", () => showTab("code"));
+$("languages").addEventListener("click", (e) => { if (e.target.dataset.language) setLanguage(e.target.dataset.language); });
+setLanguage(localStorage.getItem(LANGUAGE_KEY) === "en" ? "en" : "et");
 
 function print(text, kind = "") {
   const box = $("output");
@@ -46,13 +152,16 @@ function print(text, kind = "") {
   if (atEnd) box.scrollTop = box.scrollHeight;
 }
 const info = (text) => print(text + "\n", "info");
-const fail = (text) => print(text + "\n", "error");
+function fail(text) {
+  showTab("console"); // errors must not stay hidden behind the documentation
+  print(text + "\n", "error");
+}
 
 function refresh() {
   const connected = Boolean(link?.connected);
-  $("connect").textContent = connected ? "Katkesta ühendus" : "Ühenda pult";
+  $("connect").querySelector("span").textContent = connected ? "Katkesta ühendus" : "Ühenda pult";
   $("connect").disabled = runner.running;
-  $("run").disabled = !runner.ready || !connected || runner.running;
+  $("run").disabled = !runner.ready || !connected || runner.running || (isBlocks() && !blocks.ready);
   $("land").disabled = $("stop").disabled = !connected;
   $("python").textContent = runner.running ? "Programm töötab" : runner.ready ? "Python valmis" : "Python laadib...";
   $("battery").textContent = connected && link.state ? `Aku ${link.state.battery}%` : "";
@@ -122,6 +231,7 @@ async function connect() {
 function run() {
   if ($("run").disabled) return;
   $("output").replaceChildren();
+  showTab("console");
   link.cancelSequence();
   programSentData = false;
   runner.run(getCode());
@@ -155,14 +265,27 @@ document.addEventListener("visibilitychange", () => {
 });
 addEventListener("pagehide", () => { if (runner.running || link?.airborne) link.land(); });
 
-const app = { runner, connect, get link() { return link; }, port: null, setCode: (code) => { editor ? editor.setValue(code) : textarea.value = code; } };
+const app = { runner, connect, blocks, get link() { return link; }, port: null, setCode: (code) => { editor ? editor.setValue(code) : textarea.value = code; }, getCode };
 if (simulated) {
   window.app = app; // for the automated tests
   $("simulated").hidden = false;
+  document.body.classList.add("simulated");
 }
 
+showFile();
+
+const NO_SERIAL = "See brauser ei toeta pultiga ühendumist. Kasuta arvutis Chrome'i, Edge'i või uut Firefoxi.";
+// Firefox turns Web Serial off by default on computers that have a Firefox policy, for example from ID card software.
+const FIREFOX_SERIAL_OFF = `Pultiga ühendumine on selles Firefoxis välja lülitatud. Kasuta Chrome'i või Edge'i või lülita see sisse:
+1. Ava uus vahekaart, kirjuta aadressireale about:config ja kinnita hoiatus.
+2. Otsi dom.webserial.enabled
+3. Tee sellel topeltklõps, et väärtuseks saaks true.
+4. Värskenda seda lehte.
+Kooli arvutis võib see olla lukustatud. Küsi siis abi arvutite haldajalt.`;
+const newFirefox = /Firefox\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent) && "Suspending" in WebAssembly;
+
 const problem = !isSecureContext ? "Ava leht HTTPS-aadressilt või localhostist. Muidu ei luba brauser USB-ühendust."
-  : !("serial" in navigator) && !simulated ? "See brauser ei toeta pultiga ühendumist. Kasuta arvutis Chrome'i, Edge'i või uut Firefoxi."
+  : !("serial" in navigator) && !simulated ? (newFirefox ? FIREFOX_SERIAL_OFF : NO_SERIAL)
   : !("Suspending" in WebAssembly) ? "Brauser on liiga vana. Vaja on vähemalt Chrome 137, Edge 137 või Firefox 153."
   : null;
 if (problem) {

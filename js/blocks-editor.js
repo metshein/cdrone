@@ -1,0 +1,116 @@
+// The block editor. Blockly is downloaded only when the first block program is opened.
+import { defineBlocks, makeCode, parseBlocks, toolbox } from "./blocks.js";
+import { setUpQuestion } from "./question.js";
+
+const BLOCKLY = "https://cdn.jsdelivr.net/npm/blockly@13.5.1/";
+const FILES = [
+  ["blockly_compressed.js", "sha384-3IUsBI3aaL4jYfB08od972bVrD9ZJgUnc4rWGEYXirloU9etWVRkuCW2e9rHMKe5"],
+  ["blocks_compressed.js", "sha384-/bZNcwcNE+hClLWOVqdvfw2RkJyKfcL8Sd3ZRJl6v6GiTHeVrGaPIwO9opQ+Gh0a"],
+  ["python_compressed.js", "sha384-TPobytc+Q0lsaquwkvkP1w8uKY9k7LBohfDZny0Ojc4H65PWR6GQ/BUtvQHplKaY"],
+];
+const LANGUAGES = {
+  et: ["msg/et.js", "sha384-XJJGG/EAmjiv2+cejW3HnnMFwiClWgFKlIPVu94oNfUe89vHDCxNuC7SjyMM4YNm"],
+  en: ["msg/en.js", "sha384-RxSxD+y3gjetElJbkHGWBuumPyPcd2F/HAQxc+3+8h+twD28e2Zu6b1h7Jmz5bp8"],
+};
+
+function loadScript([file, integrity]) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    Object.assign(script, { src: BLOCKLY + file, integrity, crossOrigin: "anonymous", onload: resolve });
+    script.onerror = () => { script.remove(); reject(new Error(`${file} ei laadinud`)); };
+    document.head.append(script);
+  });
+}
+
+export class BlocksEditor {
+  #box;
+  #onChange;
+  #fail;
+  #question;
+  #language = "et";
+  #loadedLanguage = null;
+  #workspace = null;
+  #home = [0, 0]; // scroll position of a new workspace
+  #library = null; // promise
+  #opening = 0;
+  ready = false; // a program is open and can be saved and run
+
+  constructor(box, form, onChange, fail) {
+    this.#box = box;
+    this.#onChange = onChange;
+    this.#fail = fail;
+    this.#question = setUpQuestion(form);
+  }
+
+  async #load() {
+    this.#library ??= (async () => { for (const file of FILES) await loadScript(file); })();
+    try {
+      await this.#library;
+    } catch (error) {
+      this.#library = null; // the next attempt downloads again
+      throw error;
+    }
+    const language = this.#language;
+    if (this.#loadedLanguage === language) return;
+    await loadScript(LANGUAGES[language]);
+    this.#loadedLanguage = language;
+    const { Blockly } = window;
+    defineBlocks(Blockly, language);
+    const ok = language === "et" ? "Valmis" : "OK";
+    Blockly.dialog.setPrompt((text, value, done) => this.#question.ask(text, value, ok, (answer) => { done(answer); }, () => done(null)));
+    Blockly.dialog.setConfirm((text, done) => this.#question.ask(text, null, ok, () => { done(true); }, () => done(false)));
+    Blockly.dialog.setAlert((text, done) => { this.#fail(text); done?.(); });
+    this.#dispose(); // the menu must be made again in the new language
+  }
+
+  #dispose() {
+    this.#workspace?.dispose();
+    this.#workspace = null;
+  }
+
+  // Shows a program. Resolves to true if it is open, false if something else was opened meanwhile.
+  async open(content) {
+    const opening = ++this.#opening;
+    this.ready = false;
+    this.#question.close();
+    const state = parseBlocks(content);
+    await this.#load();
+    if (opening !== this.#opening) return false;
+    const { Blockly } = window;
+    this.#workspace ??= this.#create(Blockly);
+    try {
+      Blockly.serialization.workspaces.load(state, this.#workspace);
+    } catch (error) {
+      this.#dispose();
+      throw error;
+    }
+    this.#workspace.clearUndo();
+    this.ready = true;
+    this.resize();
+    this.#workspace.scroll(...this.#home); // not where the previous program was scrolled to
+    return true;
+  }
+
+  #create(Blockly) {
+    const workspace = Blockly.inject(this.#box, {
+      toolbox: toolbox(this.#language), renderer: "zelos", media: BLOCKLY + "media/", sounds: false, trashcan: true,
+      zoom: { controls: true, wheel: false, startScale: 0.8 }, maxInstances: { drone_start: 1 },
+    });
+    this.#home = [workspace.scrollX, workspace.scrollY];
+    workspace.addChangeListener(Blockly.Events.disableOrphans); // blocks that are not connected to the start do not run
+    workspace.addChangeListener((event) => { if (this.ready && !event.isUiEvent) this.#onChange(); });
+    return workspace;
+  }
+
+  close() {
+    this.#opening++;
+    this.ready = false;
+    this.#question.close();
+    window.Blockly?.hideChaff();
+  }
+
+  content() { return JSON.stringify(window.Blockly.serialization.workspaces.save(this.#workspace)); }
+  code() { return makeCode(window.Blockly, this.#workspace); }
+  resize() { if (this.#workspace) window.Blockly.svgResize(this.#workspace); }
+  set language(value) { this.#language = value; }
+}

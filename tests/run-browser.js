@@ -13,20 +13,23 @@ const BROWSERS = {
   firefox: { exe: process.env.FIREFOX_PATH ?? "C:/Program Files/Mozilla Firefox/firefox.exe",
     args: (dir, url) => ["--headless", "--no-remote", "--profile", dir, url] },
 };
+const PARTS = 4; // the tests are divided between browsers that run at the same time
 const TIMEOUT = 75000;
 const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(BROWSERS);
-const reports = {}; // browser name -> function that receives its messages
+const reports = {}; // browser and part -> function that receives its messages
 const server = await startServer(0, (message) => reports[message.browser]?.(message));
 
-async function runIn(name) {
+async function runIn(name, part) {
+  const id = `${name}-${part}`;
   const dir = await mkdtemp(path.join(os.tmpdir(), "cdrone-"));
-  const url = `http://localhost:${server.address().port}/tests/browser.html?browser=${name}`;
+  const url = `http://localhost:${server.address().port}/tests/browser.html?browser=${id}&part=${part}&parts=${PARTS}`;
   const lines = [];
+  const started = performance.now();
   let failed = false;
   let complete = false;
   const finished = new Promise((resolve) => {
     setTimeout(resolve, TIMEOUT).unref();
-    reports[name] = (message) => {
+    reports[id] = (message) => {
       if (message.agent) lines.push(`  ${message.agent}`);
       if (message.test) lines.push(`  ${message.error ? "FAIL" : "ok  "} ${message.test}${message.error ? `\n       ${message.error}` : ""}`);
       failed ||= Boolean(message.error);
@@ -36,12 +39,12 @@ async function runIn(name) {
   const browser = spawn(BROWSERS[name].exe, BROWSERS[name].args(dir, url), { stdio: "ignore" });
   await finished;
   if (!complete) lines.push(`  FAIL not finished in ${TIMEOUT / 1000} s`);
-  console.log(`\n${name}\n${lines.join("\n")}`);
+  console.log(`\n${name}, part ${part + 1}, ${Math.round((performance.now() - started) / 1000)} s\n${lines.join("\n")}`);
   browser.kill();
   await Promise.race([once(browser, "exit"), new Promise((r) => setTimeout(r, 3000))]);
   await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 }).catch(() => {});
   return complete && !failed;
 }
 
-const passed = await Promise.all(names.map(runIn));
+const passed = await Promise.all(names.flatMap((name) => Array.from({ length: PARTS }, (_, part) => runIn(name, part))));
 process.exit(passed.every(Boolean) ? 0 : 1);

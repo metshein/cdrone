@@ -476,14 +476,14 @@ use(null);
 showView();
 versionText().then((text) => { $("version").textContent = text; });
 
-const NO_SERIAL = "See brauser ei toeta pultiga ühendumist. Kasuta arvutis Chrome'i, Edge'i või uut Firefoxi.";
+const NO_SERIAL = "See brauser ei toeta puldiga ühendumist. Kasuta arvutis Chrome'i, Edge'i või uut Firefoxi.";
 // Firefox turns Web Serial off by default on computers that have a Firefox policy, for example from ID card software.
-const FIREFOX_SERIAL_OFF = `Pultiga ühendumine on selles Firefoxis välja lülitatud. Kasuta Chrome'i või Edge'i või lülita see sisse:
+const FIREFOX_SERIAL_OFF = `Puldiga ühendumine on selles Firefoxis välja lülitatud. Kasuta Chrome'i või Edge'i või lülita see sisse:
 1. Ava uus vahekaart, kirjuta aadressireale about:config ja kinnita hoiatus.
-2. Otsi dom.webserial.enabled
+2. Otsi üles dom.webserial.enabled.
 3. Tee sellel topeltklõps, et väärtuseks saaks true.
 4. Värskenda seda lehte.
-Kooli arvutis võib see olla lukustatud. Küsi siis abi arvutite haldajalt.`;
+Kooli arvutis võib see olla lukustatud. Küsi siis abi kooli IT-toelt.`;
 const newFirefox = /Firefox\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent) && "Suspending" in WebAssembly;
 
 const problem = !isSecureContext ? "Ava leht HTTPS-aadressilt või localhostist. Muidu ei luba brauser USB-ühendust."

@@ -5,8 +5,8 @@ export const DOCS = [
   {
     title: { et: "Alustamine", en: "Getting started" },
     text: {
-      et: "Ühenda pult USB-kaabliga, lülita droon sisse ja vajuta „Ühenda pult“. Puldi ekraanil peab olema LINK. Iga programm algab ühendamisega ja lõpeb maandumisega.",
-      en: "Connect the controller by USB, switch the drone on and press “Ühenda pult” (connect). The controller must show LINK. Every program starts by connecting and ends by landing.",
+      et: "Ühenda pult USB-kaabliga, lülita droon sisse ja vajuta „Ühenda pult“. Puldi ekraanil peab olema LINK. Iga programm algab ühendamisega ja lõpeb maandumisega. Nupuga „Proovi simulaatoris“ saad programmi enne lendamist ilma droonita läbi proovida.",
+      en: "Connect the controller by USB, switch the drone on and press “Ühenda pult” (connect). The controller must show LINK. Every program starts by connecting and ends by landing. With “Proovi simulaatoris” (try in the simulator) you can test a program without a drone before flying.",
     },
     example: "from codrone_edu.drone import *\n\ndrone = Drone()\ndrone.pair()\n\ndrone.takeoff()\ndrone.hover(2)\ndrone.land()\n\ndrone.close()",
     items: [

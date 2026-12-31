@@ -6,6 +6,19 @@
   <title>CoDrone EDU programmeerimine</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/lib/codemirror.css" integrity="sha384-bsaAhvdduZPAwUb7RRLRvDgtEtOsggrgjkr/EjPO1i/vdoi+DmdLaG79UOt6M5hD" crossorigin="anonymous">
   <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js",
+      "three/addons/controls/OrbitControls.js": "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/controls/OrbitControls.js"
+    },
+    "integrity": {
+      "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.module.min.js": "sha384-QHQk1LzjJlJYNdthXjKCmffpDRZL3EqJ7LfqBzyKyvGgjAYM2ZVuYtFGg42NcAJ/",
+      "https://cdn.jsdelivr.net/npm/three@0.185.1/build/three.core.min.js": "sha384-rx+KIp/9ptjArhnFAcpVoOc/ynktDsRtRJKIbC7YVKylEvFu8sgmzk9RmQ+CIV48",
+      "https://cdn.jsdelivr.net/npm/three@0.185.1/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9"
+    }
+  }
+  </script>
   <script defer src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/lib/codemirror.js" integrity="sha384-egptc797uIzVnztr+OsWFDYfnqAqfpCaaGNZ6LJMQVsfqVD82X6m0X3/tlUuiZpE" crossorigin="anonymous"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/codemirror@5.65.20/mode/python/python.js" integrity="sha384-HcVkwdWB4VAA451RvHXtgHgKx0HvmXKY5p1sOBHIK1IpkZJ4CnOzGULahXqEzcGX" crossorigin="anonymous"></script>
   <script type="module" src="js/app.js"></script>
@@ -22,6 +35,8 @@
     <symbol id="i-open" viewBox="0 0 24 24"><path d="M3 20V4h6l2 3h9v3M3 20l4-10h15l-4 10z"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 16v5h16v-5"/></symbol>
     <symbol id="i-console" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM7 9l3 3-3 3M12 15h5"/></symbol>
+    <symbol id="i-flight" viewBox="0 0 24 24"><path d="M9 10h6v4H9zM9 10L6 7M15 10l3-3M9 14l-3 3M15 14l3 3M2 6h7M15 6h7M2 18h7M15 18h7"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 3v5h5"/></symbol>
     <symbol id="i-left" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM9 4v16"/></symbol>
     <symbol id="i-right" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM15 4v16"/></symbol>
     <symbol id="i-code" viewBox="0 0 24 24"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6"/></symbol>
@@ -36,6 +51,7 @@
   <div class="toolbar">
     <button id="connect"><svg><use href="#i-usb"/></svg><span>Ühenda pult</span></button>
     <button id="run" disabled><svg><use href="#i-run"/></svg>Käivita</button>
+    <button id="simulate" disabled title="Käivitab programmi simulaatoris, päris droon ei liigu"><svg><use href="#i-flight"/></svg>Proovi simulaatoris</button>
     <span class="safety">
       <button id="land" disabled title="Katkestab programmi ja maandab drooni"><svg><use href="#i-land"/></svg>Maandu</button>
       <button id="stop" disabled title="Seiskab mootorid kohe, droon kukub alla"><svg><use href="#i-stop"/></svg>Stop</button>
@@ -83,12 +99,22 @@
     <section class="panel" id="side-panel">
       <div class="bar" role="tablist" aria-label="Külgpaneel">
         <button role="tab" id="tab-console" aria-controls="output" aria-selected="true"><svg><use href="#i-console"/></svg>Konsool</button>
+        <button role="tab" id="tab-flight" aria-controls="flight" aria-selected="false" hidden><svg><use href="#i-flight"/></svg>Lend</button>
         <button role="tab" id="tab-docs" aria-controls="docs" aria-selected="false"><svg><use href="#i-docs"/></svg>Abi</button>
         <button role="tab" id="tab-code" aria-controls="made-code" aria-selected="false" hidden><svg><use href="#i-code"/></svg>Kood</button>
         <span id="languages" hidden>
           <button data-language="et" aria-label="Eesti keeles">ET</button>
           <button data-language="en" aria-label="In English" lang="en">EN</button>
         </span>
+      </div>
+      <div class="panel" id="flight" role="tabpanel" aria-labelledby="tab-flight" hidden>
+        <div class="bar">
+          <button id="flight-reset" title="Paneb drooni tagasi stardikohta"><svg><use href="#i-reset"/></svg>Algusesse</button>
+          <span>Pööra vaadet hiirega.</span>
+        </div>
+        <div id="flight-view" role="img" aria-label="Simuleeritud drooni lend ruumis"></div>
+        <p id="flight-status" role="status" hidden></p>
+        <p>Lend on ligikaudne. Päris droon triivib, reageerib teisiti ja võib vastu seina lennates alla kukkuda.</p>
       </div>
       <pre id="output" role="tabpanel" aria-labelledby="tab-console" tabindex="0"></pre>
       <div class="panel" id="made-code" role="tabpanel" aria-labelledby="tab-code" hidden>

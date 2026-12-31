@@ -77,7 +77,10 @@ function onMessage({ data }) {
     if (received.length > 65536) received = received.slice(-4096); // the program is not reading
   }
   if (data.type === "written") confirmWrite?.();
-  if (data.type === "connected") connected = data.value;
+  if (data.type === "connected") {
+    connected = data.value;
+    received = []; // may come from another drone, real or simulated
+  }
   if (data.type === "run") run(data.code);
 }
 

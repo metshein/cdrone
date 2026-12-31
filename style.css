@@ -47,6 +47,11 @@ main > #side-panel { flex-grow: 2.4; }
 #output { white-space: pre-wrap; overflow-wrap: anywhere; background: #17202a; color: #e8edf2; font: 14px/1.5 Consolas, monospace; }
 #output .info { color: #8fc7ff; }
 #output .error { color: #ff9d94; }
+#flight { flex: 3 1 0; }
+#flight p { margin: 0; font-size: .9rem; color: #4a5866; }
+#flight-view { flex: 1; min-height: 0; border: 1px solid #c5ced7; border-radius: 6px; overflow: hidden; cursor: grab; }
+#flight-view:empty { display: none; }
+#flight-view canvas { display: block; }
 #docs { flex: 1; }
 #docs-search { flex: 1 1 140px; }
 #docs-count:empty { display: none; }
@@ -61,4 +66,4 @@ main > #side-panel { flex-grow: 2.4; }
 #docs dd { margin: 0; }
 #docs .example { margin: 10px 0 0; padding: 10px; overflow-x: auto; background: #f3f5f7; border-radius: 6px; font: 14px/1.5 Consolas, monospace; }
 footer { font-size: .9rem; color: #4a5866; }
-@media (max-width: 800px) { main { flex-direction: column; overflow: auto; } main > .panel, main > #side-panel { flex: 1 0 300px; } main > #files-panel { flex: 0 0 170px; } }
+@media (max-width: 800px) { main { flex-direction: column; overflow: auto; } main > .panel, main > #side-panel { flex: 1 0 300px; } main > #files-panel { flex: 0 0 170px; } main > #side-panel:has(> #flight:not([hidden])) { flex-basis: 560px; } }

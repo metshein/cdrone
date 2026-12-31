@@ -1,7 +1,10 @@
 // Page logic: connects the editor, the buttons, the Python runner and the controller.
 import { ControllerLink } from "./link.js";
+import { packets } from "./packet.js";
 import { PythonRunner } from "./runner.js";
 import { SimulatedPort } from "./simulator.js";
+import { FlightModel } from "./flight-model.js";
+import { FlightView } from "./flight-view.js";
 import { BLOCKS, cleanName, extensionOf, FileStore } from "./files.js";
 import { BlocksEditor } from "./blocks-editor.js";
 import { setUpFileBar } from "./file-bar.js";
@@ -25,11 +28,13 @@ drone.close()
 `;
 
 const $ = (id) => document.getElementById(id);
-const simulated = new URLSearchParams(location.search).has("sim");
-let link = null;
+const simulated = new URLSearchParams(location.search).has("sim"); // the whole page is a simulator, no real drone
+let link = null; // the controller
+let simulation = null; // the simulated controller of the "Proovi simulaatoris" button
+let target = null; // the one of these two that the program uses
 let programSentData = false;
 
-const runner = new PythonRunner((bytes) => { programSentData = true; return link?.write(bytes); }, () => Boolean(link?.connected));
+const runner = new PythonRunner((bytes) => { programSentData = true; return target?.write(bytes); }, () => Boolean(target?.connected));
 
 // Editor. If the CDN is unavailable, the plain text area still works.
 const textarea = $("code");
@@ -116,15 +121,27 @@ for (const name of ["files", "side"]) {
   });
 }
 
-// Side panel: console and help.
+// The 3D view of the simulated drone. A real drone is never drawn, so drawing cannot delay its commands.
+const model = new FlightModel();
+const flight = new FlightView($("flight-view"), $("flight-status"), model);
+$("flight-reset").addEventListener("click", () => {
+  model.reset();
+  target?.write(packets.requestState()); // the page must know that the drone is on the ground
+});
+
+// Side panel: console, flight and help.
 const showDocs = setUpDocs();
 function showTab(name) {
   showPanel("side", true);
-  for (const [tab, panel] of [["console", "output"], ["docs", "docs"], ["code", "made-code"]]) {
+  for (const [tab, panel] of [["console", "output"], ["flight", "flight"], ["docs", "docs"], ["code", "made-code"]]) {
     $("tab-" + tab).setAttribute("aria-selected", tab === name);
     $(panel).hidden = tab !== name;
   }
-  $("languages").hidden = name === "console";
+  if (name === "flight") {
+    $("output").hidden = false; // the output and errors stay visible below the drone
+    flight.open();
+  }
+  $("languages").hidden = name === "console" || name === "flight";
   madeCode?.refresh();
 }
 
@@ -136,6 +153,7 @@ function setLanguage(language) {
   if (isBlocks() && blocks.ready) showBlocks(); // the blocks change their language too
 }
 $("tab-console").addEventListener("click", () => showTab("console"));
+$("tab-flight").addEventListener("click", () => showTab("flight"));
 $("tab-docs").addEventListener("click", () => showTab("docs"));
 $("tab-code").addEventListener("click", () => showTab("code"));
 $("languages").addEventListener("click", (e) => { if (e.target.dataset.language) setLanguage(e.target.dataset.language); });
@@ -153,18 +171,35 @@ function print(text, kind = "") {
 }
 const info = (text) => print(text + "\n", "info");
 function fail(text) {
-  showTab("console"); // errors must not stay hidden behind the documentation
+  if ($("output").hidden || $("side-panel").hidden) showTab("console"); // errors must not stay hidden behind the documentation
   print(text + "\n", "error");
+}
+
+const canConnect = () => simulated || "serial" in navigator;
+const canStart = () => runner.ready && !runner.running && (!isBlocks() || blocks.ready);
+const openLinks = () => [link, simulation].filter((l) => l?.connected);
+
+// Chooses the drone that the program uses. Never called while a program is running.
+function use(next) {
+  target = next;
+  const simulating = simulated || (next !== null && next === simulation);
+  document.body.classList.toggle("simulated", simulating);
+  $("simulated").hidden = $("tab-flight").hidden = !simulating;
+  if (!simulating && !$("flight").hidden) showTab("console");
+  runner.connectionChanged();
+  refresh();
 }
 
 function refresh() {
   const connected = Boolean(link?.connected);
   $("connect").querySelector("span").textContent = connected ? "Katkesta ühendus" : "Ühenda pult";
-  $("connect").disabled = runner.running;
-  $("run").disabled = !runner.ready || !connected || runner.running || (isBlocks() && !blocks.ready);
-  $("land").disabled = $("stop").disabled = !connected;
+  $("connect").disabled = runner.running || !canConnect();
+  $("run").disabled = !canStart() || !connected;
+  $("simulate").disabled = !canStart();
+  $("land").disabled = $("stop").disabled = !openLinks().length;
+  $("flight-reset").disabled = runner.running;
   $("python").textContent = runner.running ? "Programm töötab" : runner.ready ? "Python valmis" : "Python laadib...";
-  $("battery").textContent = connected && link.state ? `Aku ${link.state.battery}%` : "";
+  $("battery").textContent = connected && link.state && target === link ? `Aku ${link.state.battery}%` : "";
 }
 
 // Ends the running program. The worker is replaced only if a program was running.
@@ -174,20 +209,26 @@ function endProgram(reason) {
   info(reason);
 }
 
+// Land and Stop always reach the real drone too, also when the program runs in the simulator.
 async function land(reason = "Programm katkestati, droon maandub.") {
-  if (!link?.connected) return;
-  const landing = link.land(); // the first packets go out before anything else happens
+  const landing = openLinks().map((l) => l.land()); // the first packets go out before anything else happens
   endProgram(reason);
   refresh();
-  await landing;
+  await Promise.all(landing);
 }
 
 async function stop() {
-  if (!link?.connected) return;
-  const stopping = link.stop();
+  const stopping = openLinks().map((l) => l.stop());
   endProgram("Programm katkestati, mootorid seisatati.");
   refresh();
-  await stopping;
+  await Promise.all(stopping);
+}
+
+function newLink(port) {
+  const next = new ControllerLink(port);
+  next.addEventListener("data", (e) => { if (next === target) runner.received(e.detail); });
+  next.addEventListener("state", refresh);
+  return next;
 }
 
 async function connect() {
@@ -195,23 +236,23 @@ async function connect() {
     if (link.airborne) await land();
     await link.close();
     link = null;
-    runner.connectionChanged();
+    use(null);
     info("Ühendus katkestatud.");
-    return refresh();
+    return;
   }
   let port;
   try {
-    port = simulated ? new SimulatedPort() : await navigator.serial.requestPort({ filters: USB_FILTERS });
+    port = simulated ? new SimulatedPort(model) : await navigator.serial.requestPort({ filters: USB_FILTERS });
   } catch (error) {
     if (error.name !== "NotFoundError") fail(`Pulti ei saanud valida: ${error.message}`);
     return; // NotFoundError: the user closed the dialog
   }
-  const next = new ControllerLink(port);
-  next.addEventListener("data", (e) => runner.received(e.detail));
-  next.addEventListener("state", refresh);
+  const next = newLink(port);
   next.addEventListener("lost", () => {
-    endProgram("Programm katkestati.");
-    runner.connectionChanged();
+    if (target === next) {
+      endProgram("Programm katkestati.");
+      runner.connectionChanged();
+    }
     fail("Ühendus puldiga katkes. Kui droon on õhus, hoia puldil L1 all ja tõmba vasak juhtkang alla.");
     refresh();
   });
@@ -223,16 +264,44 @@ async function connect() {
   }
   link = next;
   app.port = port;
-  runner.connectionChanged();
+  use(link);
   info("Pult on ühendatud. Kontrolli, et puldi ekraanil on LINK.");
-  refresh();
 }
 
 function run() {
   if ($("run").disabled) return;
+  use(link);
+  startProgram();
+}
+
+// Runs the program with the simulated drone. The controller stays connected, but the program cannot reach it.
+async function simulate() {
+  if ($("simulate").disabled) return;
+  $("simulate").disabled = true;
+  if (link?.connected) {
+    await link.write(packets.requestState());
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    if (link.airborne) {
+      fail("Päris droon on õhus. Maanda see enne, kui kasutad simulaatorit.");
+      return refresh();
+    }
+  }
+  if (!simulation) {
+    simulation = newLink(new SimulatedPort(model));
+    await simulation.open();
+  }
+  if (!canStart()) return refresh(); // something else was started meanwhile
+  model.reset(); // every try begins from the same place
+  simulation.write(packets.requestState());
+  use(simulation);
+  startProgram();
+}
+
+function startProgram() {
   $("output").replaceChildren();
-  showTab("console");
-  link.cancelSequence();
+  model.clearPath();
+  showTab($("tab-flight").hidden ? "console" : "flight");
+  target.cancelSequence();
   programSentData = false;
   runner.run(getCode());
   refresh();
@@ -248,29 +317,30 @@ runner.addEventListener("done", (e) => {
     if (!programSentData) return;
     // The last control command may still be moving the drone.
     info("Programmis tekkis viga, saadan maandumiskäsu.");
-    link?.land();
+    target?.land();
   } else {
-    info(link?.airborne ? "Programm lõppes. Droon võib olla veel õhus, vajuta Maandu." : "Programm lõppes.");
+    info(target?.airborne ? "Programm lõppes. Droon võib olla veel õhus, vajuta Maandu." : "Programm lõppes.");
   }
 });
 
 $("connect").addEventListener("click", connect);
 $("run").addEventListener("click", run);
+$("simulate").addEventListener("click", simulate);
 $("land").addEventListener("click", () => land());
 $("stop").addEventListener("click", stop);
 
 // Nobody can press Land on a page that is not visible.
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && (runner.running || link?.airborne)) land("Leht ei olnud enam nähtav: programm katkestati, droon maandub.");
+  if (document.hidden && (runner.running || openLinks().some((l) => l.airborne))) land("Leht ei olnud enam nähtav: programm katkestati, droon maandub.");
 });
-addEventListener("pagehide", () => { if (runner.running || link?.airborne) link.land(); });
+addEventListener("pagehide", () => { if ((runner.running && target === link) || link?.airborne) link.land(); });
 
-const app = { runner, connect, blocks, get link() { return link; }, port: null, setCode: (code) => { editor ? editor.setValue(code) : textarea.value = code; }, getCode };
+const app = { runner, connect, blocks, flight, get link() { return link; }, port: null, setCode: (code) => { editor ? editor.setValue(code) : textarea.value = code; }, getCode };
 if (simulated) {
   window.app = app; // for the automated tests
-  $("simulated").hidden = false;
-  document.body.classList.add("simulated");
+  $("simulate").hidden = true; // Run does the same
 }
+use(null);
 
 showFile();
 
@@ -285,7 +355,6 @@ Kooli arvutis võib see olla lukustatud. Küsi siis abi arvutite haldajalt.`;
 const newFirefox = /Firefox\//.test(navigator.userAgent) && !/Android|Mobile/.test(navigator.userAgent) && "Suspending" in WebAssembly;
 
 const problem = !isSecureContext ? "Ava leht HTTPS-aadressilt või localhostist. Muidu ei luba brauser USB-ühendust."
-  : !("serial" in navigator) && !simulated ? (newFirefox ? FIREFOX_SERIAL_OFF : NO_SERIAL)
   : !("Suspending" in WebAssembly) ? "Brauser on liiga vana. Vaja on vähemalt Chrome 137, Edge 137 või Firefox 153."
   : null;
 if (problem) {
@@ -293,6 +362,7 @@ if (problem) {
   $("connect").disabled = true;
   $("python").textContent = "";
 } else {
+  if (!canConnect()) fail((newFirefox ? FIREFOX_SERIAL_OFF : NO_SERIAL) + "\nProgrammi saad proovida ka selles brauseris: vajuta „Proovi simulaatoris“.");
   runner.start();
   refresh();
 }
